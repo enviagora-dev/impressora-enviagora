@@ -5,7 +5,23 @@ Estas 12 etiquetas sao o ativo mais valioso do projeto. Elas sao o unico jeito d
 ANTES de publicar, se uma mudanca quebrou alguma transportadora. Cada uma esta aqui
 porque ja quebrou de verdade em producao ou porque cobre uma variante distinta.
 
-Onde colocar: tests/fixtures/ na raiz do repositorio. Versionadas junto do codigo.
+Onde ficam: os PDFs NAO sao versionados aqui. Este repositorio e publico e as etiquetas
+tem nome, endereco, pedido e nota fiscal de cliente. Elas moram no repositorio PRIVADO
+enviagora-dev/impressora-enviagora-fixtures, nas mesmas pastas (amazon/, correios/,
+correios-a4/). O .gitignore recusa qualquer PDF nesta pasta.
+
+No GitHub Actions: o workflow baixa o repositorio privado com a deploy key de leitura
+(secret FIXTURES_DEPLOY_KEY) e copia os PDFs para ca antes do `npm test`. No release.yml
+e no push para o main isso e OBRIGATORIO (EXIGIR_FIXTURES=1): sem etiqueta, sem release.
+Em pull request e no config.yml (kill switch) e opcional: sem elas, os testes que abrem
+etiqueta sao pulados com aviso e o resto roda.
+
+Na sua maquina:
+    git clone git@github.com:enviagora-dev/impressora-enviagora-fixtures.git /tmp/fx
+    cp -r /tmp/fx/amazon /tmp/fx/correios /tmp/fx/correios-a4 tests/fixtures/
+    EXIGIR_FIXTURES=1 npm test
+
+esperado.json fica aqui: so tem nomes de arquivo e retangulos de recorte.
 
 
 amazon/  (5) — o detector geometrico TEM que achar o bloco 4x6

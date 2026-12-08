@@ -10,14 +10,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { FIXTURES } from './ajuda/carregar-extensao.mjs';
+import { FIXTURES, precisaFixtures } from './ajuda/carregar-extensao.mjs';
 import { carregarBackgroundReal, mandar } from './ajuda/chrome-falso.mjs';
 
 const chrome = carregarBackgroundReal();
 const flush = () => new Promise((r) => setTimeout(r, 60));
 const b64 = (rel) => fs.readFileSync(path.join(FIXTURES, rel)).toString('base64');
 
-test('dois pedidos identicos ao mesmo tempo dividem UM processamento', async () => {
+test('dois pedidos identicos ao mesmo tempo dividem UM processamento', { skip: precisaFixtures }, async () => {
   // E o que o WMS faz de verdade: hook.js e content.js pedem o ajuste do MESMO blob
   // por caminhos diferentes, com ~90 ms de diferenca.
   const b = b64('amazon/6a70e1132967a.pdf');
@@ -50,7 +50,7 @@ test('PDFs DIFERENTES nunca dividem trabalho (a colisao da v16.36.5)', async () 
     'PDFs diferentes sairam com a MESMA etiqueta — a chave de dedupe voltou a colidir');
 });
 
-test('a propria saida voltando como entrada sai na hora, sem reprocessar', async () => {
+test('a propria saida voltando como entrada sai na hora, sem reprocessar', { skip: precisaFixtures }, async () => {
   // O 3o cropPdf do log de producao: o content.js roda dentro do iframe ja trocado e
   // pede o ajuste da etiqueta que nos mesmos geramos.
   const r1 = await mandar(chrome, { action: 'cropPdf', base64: b64('amazon/6a70e12cb13ef.pdf') }, {});
@@ -63,7 +63,7 @@ test('a propria saida voltando como entrada sai na hora, sem reprocessar', async
     'o atalho ja-ajustado nao disparou — o PDF pronto foi reprocessado');
 });
 
-test('entrada hostil NUNCA derruba o handler: responde null e a vida segue', async () => {
+test('entrada hostil NUNCA derruba o handler: responde null e a vida segue', { skip: precisaFixtures }, async () => {
   const pdfBom = fs.readFileSync(path.join(FIXTURES, 'amazon/6a70e1132967a.pdf'));
   const casos = [
     ['vazio', ''],
@@ -82,7 +82,7 @@ test('entrada hostil NUNCA derruba o handler: responde null e a vida segue', asy
   }
 });
 
-test('operadores diferentes com o mesmo PDF NAO dividem a saida', async () => {
+test('operadores diferentes com o mesmo PDF NAO dividem a saida', { skip: precisaFixtures }, async () => {
   // O nome do operador e impresso na etiqueta: dividir aqui trocaria o carimbo.
   const b = b64('amazon/6a70e13c645b6.pdf');
   const [a, bb] = await Promise.all([

@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { carregarExtensao, lerSrc, FIXTURES } from './ajuda/carregar-extensao.mjs';
+import { carregarExtensao, lerSrc, FIXTURES, precisaFixtures } from './ajuda/carregar-extensao.mjs';
 
 carregarExtensao();
 const A4 = path.join(FIXTURES, 'correios-a4');
@@ -25,7 +25,7 @@ async function primeira(arq) {
   return { doc, pagina: pgs[0], total: pgs.length, tam: pgs[0].getSize() };
 }
 
-test('sao mesmo A4 retrato de 1 pagina — o formato que dispara o palpite', async () => {
+test('sao mesmo A4 retrato de 1 pagina — o formato que dispara o palpite', { skip: precisaFixtures }, async () => {
   for (const arq of ARQUIVOS) {
     const { pagina, total, tam } = await primeira(arq);
     assert.equal(total, 1, arq + ' deixou de ter 1 pagina');
@@ -40,11 +40,11 @@ test('sao mesmo A4 retrato de 1 pagina — o formato que dispara o palpite', asy
 test('o texto delas identifica Correios sem ambiguidade', async () => {
   /* E este o sinal que o motor usa para derrubar o palpite. Sem ele o conserto nao tem
    * em que se apoiar. As duas trazem codigo de rastreio AA999999999BR; uma com espacos
-   * ("AD 818 785 819 BR") e outra sem ("AD815030495BR") — as duas formas contam. */
+   * ("AA 123 456 789 BR") e outra sem ("AA987654321BR") — as duas formas contam. */
   const RE_RASTREIO = /\b[A-Z]{2}\s?\d{3}\s?\d{3}\s?\d{3}\s?BR\b/;
   const amostras = {
-    'sedex-bigboom.pdf': 'Contrato: 9912707333 SEDEX AD 818 785 819 BR',
-    'pac-rejuv.pdf': 'AD815030495BR Destinatario - 19/08/2026'
+    'sedex-bigboom.pdf': 'Contrato: 0000000000 SEDEX AA 123 456 789 BR',
+    'pac-rejuv.pdf': 'AA987654321BR Destinatario - 01/01/2026'
   };
   for (const [arq, texto] of Object.entries(amostras)) {
     assert.ok(RE_RASTREIO.test(texto), arq + ': o codigo de rastreio deixou de casar');

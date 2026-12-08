@@ -17,6 +17,28 @@ export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const SRC = path.join(RAIZ, 'src');
 export const FIXTURES = path.join(RAIZ, 'tests', 'fixtures');
 
+/* As 14 etiquetas reais NAO ficam neste repositorio (ele e publico e elas tem nome e
+ * endereco de cliente). Moram no repositorio PRIVADO enviagora-dev/impressora-enviagora-fixtures
+ * e o Actions copia para tests/fixtures/ antes do `npm test` — ver tests/fixtures/LEIA-ME.txt.
+ *
+ * Sem elas, os testes que abrem etiqueta sao PULADOS com aviso, e o resto roda normal.
+ * Com EXIGIR_FIXTURES=1 (release.yml e push no main), faltar etiqueta e ERRO: nenhum
+ * release sai sem a rede de seguranca. */
+const ETIQUETA_SENTINELA = path.join(FIXTURES, 'amazon', '6a70e1132967a.pdf');
+export const TEM_FIXTURES = fs.existsSync(ETIQUETA_SENTINELA);
+
+if (!TEM_FIXTURES && process.env.EXIGIR_FIXTURES === '1') {
+  throw new Error(
+    'EXIGIR_FIXTURES=1 mas as etiquetas reais nao estao em tests/fixtures/. ' +
+    'Baixe o repositorio privado impressora-enviagora-fixtures (ver tests/fixtures/LEIA-ME.txt).',
+  );
+}
+
+/** Use como `test(nome, { skip: precisaFixtures }, fn)`: pula com motivo quando faltam. */
+export const precisaFixtures = TEM_FIXTURES
+  ? false
+  : 'etiquetas reais ausentes (repositorio privado impressora-enviagora-fixtures)';
+
 export function lerSrc(nomeArquivo) {
   return fs.readFileSync(path.join(SRC, nomeArquivo), 'utf8');
 }
