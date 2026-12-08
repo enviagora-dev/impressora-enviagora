@@ -148,3 +148,20 @@ test('barra única: info à esquerda + logo à direita; sem info desenha só o l
   assert.equal(D.desenharBarra(pg, f, mkt, 283.46, 6, 400, 17), true);
   assert.equal(D.desenharBarra(pg, f, null, 283.46, 6, 380, 17), true);
 });
+
+test('string literal com escape \\n (fonte CID): a data do TikTok não perde dígito', async () => {
+  // Bug de 08/12: "2026-12-07 19:30" virava "2026-2-07" porque o escape \n (byte 0x0A,
+  // metade do código do glifo "1") era lido como a letra n. Sem data, caía no D+2 a
+  // partir do dia da impressão e a DPE saía um dia depois (QUI em vez de QUA).
+  const PL = globalThis.PDFLib;
+  const doc = await PL.PDFDocument.create();
+  const pg = doc.addPage([283.46, 425.2]);
+  const st = doc.context.stream('BT /F1 8 Tf 10 400 Td (2026-\\061\\n2-07 19:30) Tj ET\nBT 10 10 Td (Transportadora: J&T EXPRESS \\(MKT\\) ) Tj ET');
+  pg.node.set(PL.PDFName.of('Contents'), doc.context.register(st));
+  const t = D.textoDaPagina(pg);
+  assert.match(t, /2026-1\n2-07/);
+  // e sem o escape, o caminho normal: venda segunda 07/12 → DPE quarta 09/12, mesmo
+  // impresso na madrugada de terça
+  const p2 = await pagina('Transportadora: J&T EXPRESS (MKT) 2026-12-07 19:30');
+  assert.equal(rot(D.calcular(p2, em(8, 3))), 'DPE: QUA 09/12  ·  PRIORITÁRIO');
+});
