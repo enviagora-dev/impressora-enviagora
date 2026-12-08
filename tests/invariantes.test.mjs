@@ -257,10 +257,9 @@ test('a senha e unica e nao ha mais como troca-la pelo popup', () => {
     assert.doesNotMatch(popupJs, new RegExp("'" + orfao + "'"), 'popup.js ainda usa ' + orfao);
   }
 
-  // O popup precisa mostrar a senha certa: se a constante mudar e o texto nao, o operador
-  // fica olhando para a senha errada na tela enquanto tenta desligar.
-  assert.match(popupHtml, /<b>impressora-enviagora<\/b>/,
-    'popup.html nao mostra a senha vigente, ou mostra outra');
+  // v16.37.3: a senha NAO aparece mais escrita no popup — so o supervisor sabe. Antes ela
+  // ficava na tela, e qualquer operador desligava a extensao.
+  assert.doesNotMatch(popupHtml, /impressora-enviagora<\/b>/, 'popup.html voltou a mostrar a senha');
 
   // E o desbloqueio em si continua de pe.
   assert.match(bg, /function senhaConfere\(senha\)/);

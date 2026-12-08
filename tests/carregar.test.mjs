@@ -51,14 +51,23 @@ test('com cache remoto e sem ajuste local, o remoto vale', async () => {
   assert.equal(s.safeScale, 100, 'campo nao definido pelo remoto segue o embutido');
 });
 
-test('o ajuste manual do operador ganha do remoto', async () => {
+test('v16.37.3: ajuste manual antigo da maquina NAO ganha da matriz', async () => {
   fingirChrome({
     sync: { marginMm: 7 },
     local: { configRemoto: { campos: { marginMm: 5, headerText: 'DA MATRIZ' } } }
   });
   const { s } = await CFG.carregar();
-  assert.equal(s.marginMm, 7, 'o delta local tem que ganhar');
-  assert.equal(s.headerText, 'DA MATRIZ', 'campo sem delta segue o remoto');
+  assert.equal(s.marginMm, 5, 'a maquina tem que seguir o padrao da empresa');
+  assert.equal(s.headerText, 'DA MATRIZ');
+});
+
+test('matriz religa permitirAjusteLocal: o ajuste antigo da maquina volta a valer', async () => {
+  fingirChrome({
+    sync: { marginMm: 7 },
+    local: { configRemoto: { campos: { marginMm: 5, permitirAjusteLocal: true } } }
+  });
+  const { s } = await CFG.carregar();
+  assert.equal(s.marginMm, 7);
 });
 
 test('o remoto NAO consegue desligar a extensao nem a trava', async () => {

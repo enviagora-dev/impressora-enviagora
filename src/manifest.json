@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Painel de Operação",
-  "version": "16.37.2",
+  "version": "16.37.3",
   "description": "Painel de Operação da Enviagora: menu com os sistemas da operação e impressão de etiquetas 10x15 (Amazon, Shopee, Mercado Livre, Correios).",
   "permissions": [
     "tabs",
@@ -52,6 +52,8 @@
         "crop-etiqueta.js",
         "config-padrao.js",
         "diagnostico.js",
+        "logo-enviagora.js",
+        "dpe.js",
         "pdf-lib.min.js",
         "lib/pdf.min.js",
         "lib/pdf.worker.min.js",
