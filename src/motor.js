@@ -54,10 +54,10 @@
       try {
         await workerPronto;
         const { s } = await window.EnviagoraConfig.carregar();
-        const { bytes, info } = await window.EnviagoraLabeler.processar(
+        const { bytes, info, passar } = await window.EnviagoraLabeler.processar(
           b64ToBytes(msg.base64), s, msg.operatorName || null);
         console.log('[Enviagora] motor: ' + (Date.now() - t0) + 'ms — ' + info);
-        sendResponse({ b64: bytes ? bytesToB64(bytes) : null, info });
+        sendResponse({ b64: bytes ? bytesToB64(bytes) : null, info, passar: Boolean(passar) });
       } catch (e) {
         console.error('[Enviagora] motor falhou:', e);
         sendResponse({ b64: null, info: 'erro: ' + e.message });

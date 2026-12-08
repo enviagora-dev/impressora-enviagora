@@ -76,12 +76,16 @@ test('o palpite passa pelo motor antes de virar recorte, com teto curto e queda 
      tratamento dos Correios desligado nao ha o que pegar, e o motor devolveria o MESMO
      recorte do caminho rapido: ida e volta paga a toa. Amarrar as duas chaves faz o
      interruptor do popup ligar e desligar o recurso INTEIRO, e nao metade dele. */
-  assert.match(src, /retrato\.palpite && cfg\.correiosFit && cfg\.conferirA4NoMotor !== false/,
-    'o palpite voltou a virar recorte direto, ou a conferencia se soltou do correiosFit');
+  /* v16.37.3: a pedido do Rafael (07/12/2026) os Correios em A4 voltam a ser ajustados
+     mesmo com correiosFit desligado — chave propria `correiosA4`, ligada por padrao. O
+     custo fica restrito as etiquetas em folha A4 (minoria); as que ja vem em 10x15 nao
+     pagam. As duas chaves continuam desligaveis pelo config remoto. */
+  assert.match(src, /retrato\.palpite && \(cfg\.correiosFit \|\| cfg\.correiosA4 !== false\) &&\s*cfg\.conferirA4NoMotor !== false/,
+    'o palpite voltou a virar recorte direto, ou a conferencia se soltou das chaves dos Correios');
   assert.match(src, /TETO_MOTOR_PALPITE_MS = 2000/,
     'o teto da conferencia sumiu ou mudou — sem teto curto, motor lento vira etiqueta atrasada');
   // a queda tem que ser para o recorte de hoje, e nao para "sem ajuste"
-  const trecho = src.slice(src.indexOf('retrato.palpite && cfg.correiosFit'));
+  const trecho = src.slice(src.indexOf('retrato.palpite && (cfg.correiosFit'));
   const depois = trecho.slice(0, trecho.indexOf('// Nenhuma regra bateu'));
   assert.match(depois, /processarBasico\(msg\.base64, operador\)/,
     'motor mudo tem que cair no recorte de hoje — nunca em "sem ajuste"');
@@ -103,7 +107,8 @@ const respirar = () => new Promise((r) => setTimeout(r, 80));
 
 async function imprimirA4(sync) {
   Object.keys(chromeBg._sync).forEach((k) => delete chromeBg._sync[k]);
-  Object.assign(chromeBg._sync, sync);
+  // v16.37.3: o ajuste local esta travado, entao o "desligado" vem da matriz (config remoto)
+  chromeBg._local.configRemoto = { campos: Object.assign({}, sync), configVersion: 99, buscadoEm: Date.now() };
   delete chromeBg._local.diagnostico;
 
   const doc = await globalThis.PDFLib.PDFDocument.create();
@@ -116,16 +121,20 @@ async function imprimirA4(sync) {
   return (chromeBg._local.diagnostico || []).map((e) => e.tipo);
 }
 
-test('desligado (padrao da empresa): a etiqueta A4 nao paga a ida ao motor', async () => {
+test('padrao da empresa (v16.37.3): Correios em A4 ligado, a etiqueta A4 e conferida', async () => {
   const eventos = await imprimirA4({});
-  assert.ok(!eventos.includes('a4-motor-mudo'),
-    'a conferencia foi tentada mesmo com o tratamento dos Correios desligado — ' +
-    'e exatamente o tempo por etiqueta que a operacao pediu de volta');
+  assert.ok(eventos.includes('a4-motor-mudo'),
+    'a etiqueta A4 nao foi conferida — Correios em folha A4 voltaria a sair com ~70% da largura');
 });
 
-test('ligado no popup daquela maquina: a conferencia volta a acontecer', async () => {
-  // E o que o popup grava quando o operador marca o item 5.
+test('com correiosA4 E correiosFit desligados, a etiqueta A4 nao paga a ida ao motor', async () => {
+  const eventos = await imprimirA4({ correiosA4: false });
+  assert.ok(!eventos.includes('a4-motor-mudo'),
+    'a conferencia foi tentada mesmo com o tratamento dos Correios todo desligado');
+});
+
+test('ligado pela matriz (config remoto): a conferencia volta a acontecer', async () => {
   const eventos = await imprimirA4({ correiosFit: true });
   assert.ok(eventos.includes('a4-motor-mudo'),
-    'o interruptor do popup nao religou a conferencia — ligar viraria meia funcionalidade');
+    'o interruptor remoto nao religou a conferencia — ligar viraria meia funcionalidade');
 });

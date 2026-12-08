@@ -137,127 +137,14 @@
     <div id="senhaErro" class="lock-erro"></div>
   </div>
 
-  <!-- ── 1. Tamanho ── -->
-  <div class="card">
-    <div class="card-title">1. Tamanho e ajuste da etiqueta</div>
-    <label>Largura (mm)<input id="outputWidthMm"  type="number" min="30" max="210" step="1"></label>
-    <label>Altura (mm)<input  id="outputHeightMm" type="number" min="30" max="300" step="1"></label>
-    <label>Margem segura (mm)<input id="marginMm"  type="number" min="0"  max="20"  step="0.5"></label>
-    <label>Escala segura (%)<input  id="safeScale" type="number" min="50" max="110" step="1"></label>
-    <label>Deslocamento X (mm)<input id="offsetXMm" type="number" min="-30" max="30" step="0.5"></label>
-    <label>Deslocamento Y (mm)<input id="offsetYMm" type="number" min="-30" max="30" step="0.5"></label>
-    <label class="checkbox"><input id="centerContent" type="checkbox"> Centralizar etiqueta</label>
-  </div>
-
-  <!-- ── 2. Rodapé ── -->
-  <div class="card">
-    <div class="card-title">2. Rodapé — data/hora e operador</div>
-    <label class="checkbox"><input id="addTimestamp" type="checkbox"> Adicionar data e hora</label>
-    <label>Posição
-      <select id="timestampPosition">
-        <option value="top">Topo</option>
-        <option value="bottom">Rodapé</option>
-        <option value="both">Topo e rodapé</option>
-        <option value="none">Não exibir</option>
-      </select>
-    </label>
-    <label>Prefixo data<input id="timestampText" type="text"></label>
-    <label>Tamanho fonte (data)<input id="timestampFontSize" type="number" min="5" max="14" step="1"></label>
-
-    <label class="checkbox"><input id="addOperatorName" type="checkbox"> Exibir nome do operador</label>
-    <label>Tamanho fonte (operador)<input id="operatorNameFontSize" type="number" min="5" max="14" step="1"></label>
-    <div class="hint-info">Data e operador são impressos lado a lado na mesma linha do rodapé. O nome é lido automaticamente do WMS; se não houver sessão, o campo é omitido.</div>
-  </div>
-
-  <!-- ── 3. Cabeçalho ── -->
-  <div class="card">
-    <div class="card-title">3. Cabeçalho</div>
-    <label class="checkbox"><input id="addHeaderText" type="checkbox"> Adicionar cabeçalho</label>
-    <label class="full"><span>Texto do cabeçalho</span><input id="headerText" type="text"></label>
-    <label>Tamanho da fonte<input id="headerFontSize" type="number" min="5" max="14" step="1"></label>
-  </div>
-
-  <!-- ── 4. Modo Lote ── -->
-  <div class="card">
-    <div class="card-title">4. Modo impressão em lote</div>
-    <div class="batch-row">
-      <div>
-        <div class="batch-label">Ativar modo lote</div>
-        <div class="batch-sub">Processa todas as páginas do PDF (use para lotes de 300–400 etiquetas)</div>
-      </div>
-      <label class="toggle-wrap" style="margin-left:10px">
-        <input id="batchMode" type="checkbox">
-        <span class="toggle-track"></span>
-      </label>
-    </div>
-    <div class="hint-warn">No modo lote cada página do PDF original vira uma etiqueta 10×15 com cabeçalho, rodapé e operador. O modo normal processa apenas a 1ª página.</div>
-  </div>
-
-  <!-- ── 5. Correios (v16.19) ── -->
-  <div class="card">
-    <div class="card-title">5. Etiquetas dos Correios</div>
-    <div class="batch-row" style="border-top:0; padding-top:0">
-      <div>
-        <div class="batch-label" style="color:#0369a1">Ampliar etiqueta dos Correios</div>
-        <div class="batch-sub" style="color:#075985">Recorta o espaço em branco morto e amplia a arte até preencher a etiqueta. <b>Desligado por padrão</b> — ligue só nesta máquina, se precisar.</div>
-      </div>
-      <label class="toggle-wrap" style="margin-left:10px">
-        <input id="correiosFit" type="checkbox">
-        <span class="toggle-track"></span>
-      </label>
-    </div>
-    <label>Aplicar em
-      <select id="correiosScope">
-        <option value="correios">Só Correios (10×15)</option>
-        <option value="unknown">Todo PDF desconhecido</option>
-      </select>
-    </label>
-    <label>Folga na arte (mm)<input id="correiosPadMm" type="number" min="0" max="5" step="0.5"></label>
-    <!-- teto de 3 mm, e nao 10: acima disso a etiqueta ganha borda branca lateral e o
-         leitor dos Correios nao bipa. Ja quebrou a operacao na v16.32. -->
-    <label>Margem Correios (mm)<input id="correiosMarginMm" type="number" min="0" max="3" step="0.5"></label>
-    <label class="checkbox"><input id="correiosFillFirst" type="checkbox"> Preencher a largura (margem lateral mínima)</label>
-    <div class="hint-warn">Ligar isto <b>custa tempo em toda etiqueta</b>, e não só nas dos Correios: para saber se uma etiqueta é dos Correios, a extensão precisa desenhar a página inteira e varrer pixel a pixel procurando onde está a tinta. São 0,4 a 1 segundo a mais por impressão. Foi por isso que a matriz desligou.</div>
-    <div class="hint-info">O que você ganha ligando: etiqueta dos Correios sai <b>grande</b>, preenchendo o papel — inclusive quando ela vem numa folha A4, caso em que hoje sai pequena no meio da etiqueta.</div>
-    <div class="hint">Amazon, Shopee e Mercado Livre <b>nunca</b> passam por este ajuste — são detectadas antes e seguem o comportamento de sempre. Se a etiqueta dos Correios não for reconhecida, nada muda (cai no fluxo antigo). Este ajuste vale <b>só nesta máquina</b> e ganha do padrão da empresa; desligando de novo, ela volta a seguir a matriz.</div>
-  </div>
-
-  <!-- ── 6. Impressão ── -->
-  <div class="card">
-    <div class="card-title">6. Impressão</div>
-    <label>Escala no PDF
-      <select id="printScaling">
-        <option value="none">Tamanho real</option>
-        <option value="appdefault">Deixar o Chrome decidir</option>
-      </select>
-    </label>
-    <label>Margem de segurança (mm)<input id="printSafeMarginMm" type="number" min="0" max="10" step="0.5"></label>
-    <label class="checkbox"><input id="pickTrayByPdfSize" type="checkbox"> Pedir o papel do tamanho do PDF</label>
-    <div class="hint-warn">Nenhuma extensão consegue mexer no seletor de escala do Chrome — não existe API pra isso. O que estas opções fazem é entregar um PDF que sai <b>igual</b> em qualquer opção: página no tamanho exato da etiqueta. Se ainda precisar, marque "Ajustar à página" uma vez na máquina — o Chrome guarda a escolha por impressora.</div>
-    <div class="hint">Margem de segurança recua a arte da faixa não imprimível. <b>Deixe em 0</b> a menos que esteja cortando na borda: os Correios precisam sair coladinho pra bipar, e por isso essa margem <b>nunca</b> é aplicada neles.</div>
-  </div>
-
-  <!-- ── 7. Trava ── -->
-  <div class="card">
-    <div class="card-title">7. Trava de segurança</div>
-    <label class="checkbox"><input id="lockEnabled" type="checkbox"> Exigir senha para desligar a extensão</label>
-    <div class="hint">Senha da operação: <b>impressora-enviagora</b> — a mesma em todas as máquinas.</div>
-    <div class="hint-warn">A trava serve para ninguém desligar <b>sem querer</b>. Ela <b>não</b> impede desativar ou remover a extensão em <b>chrome://extensions</b> — isso nenhuma extensão consegue, só política corporativa.</div>
-  </div>
-
-  <!-- ── 8. Avançado ── -->
-  <div class="card">
-    <div class="card-title">8. Opções avançadas</div>
-    <label class="checkbox"><input id="interceptHttpPdfs" type="checkbox"> Capturar etiqueta aberta por link/URL</label>
-    <label class="checkbox"><input id="autoPrintStandalone" type="checkbox"> Imprimir sozinho quando a etiqueta abre fora do Cockpit</label>
-    <label class="checkbox"><input id="processUnknownPdfs" type="checkbox"> Processar PDFs desconhecidos</label>
-    <div class="hint">Padrão recomendado: 100×150 mm, margem 2 mm, escala 100%. Se cortar, reduza para 98% ou aumente a margem.</div>
-    <div class="hint">Saíram nesta versão: "Tentar impressão automática" e "Borda de teste". Os dois eram botões mortos — nenhum código lia o valor desde a v16.24.</div>
-  </div>
+  <!-- v16.37.3: os ajustes de tamanho, cabeçalho, rodapé, Correios e impressão saíram do
+       popup. As estações seguem só o padrão da empresa (config remoto); ver
+       permitirAjusteLocal em config-padrao.js. A trava por senha fica sempre ligada. -->
+  <input id="lockEnabled" type="checkbox" checked hidden>
 
   <!-- ── 9. Configuração da empresa ── -->
   <div class="card">
-    <div class="card-title">9. Configuração da empresa</div>
+    <div class="card-title">Versão e configuração</div>
     <div id="versaoEstado" class="hint">Versão instalada: <b id="versaoAtual">…</b></div>
     <button id="procurarAtualizacao" class="btn-mini btn-dark" style="width:100%">Procurar atualização agora</button>
     <div class="hint">A extensão se atualiza sozinha, mas o Chrome só olha de tempos em tempos. Este botão pede para ele olhar agora. Depois de achar, a troca acontece quando não houver etiqueta sendo processada.</div>
@@ -265,14 +152,13 @@
     <div id="configEstado" class="hint">Consultando…</div>
     <button id="buscarConfig" class="btn-mini btn-dark" style="width:100%">Buscar configuração agora</button>
     <div id="listaAjustes" class="hint"></div>
-    <button id="reset" class="btn-mini" style="width:100%;margin-top:8px">Voltar ao padrão da empresa</button>
-    <div class="hint">Os padrões vêm da matriz e atualizam sozinhos a cada hora. O que você mudar aqui <b>continua valendo</b> e não é sobrescrito — o botão acima é o que desfaz os seus ajustes e devolve a máquina ao padrão.</div>
+    <div class="hint">Tamanho, cabeçalho, rodapé e impressão vêm da matriz e se atualizam sozinhos a cada hora. Esta máquina segue <b>só</b> o padrão da empresa — não há ajuste local.</div>
     <div class="hint-info">Sem internet ou com o GitHub fora do ar, a extensão segue imprimindo com a última configuração que baixou. Nunca para.</div>
   </div>
 
   <!-- ── 10. Diagnóstico ── -->
   <div class="card">
-    <div class="card-title">10. Diagnóstico</div>
+    <div class="card-title">Diagnóstico</div>
     <div id="diagEstado" class="hint">A extensão guarda os últimos eventos desta máquina — tempos, caminhos e erros de impressão.</div>
     <button id="baixarDiag" class="btn-mini btn-dark" style="width:100%">Baixar diagnóstico</button>
     <button id="copiarDiag" class="btn-mini" style="width:100%;margin-top:6px">Copiar para a área de transferência</button>
@@ -281,7 +167,7 @@
     <div class="hint">Vai só <b>metadado</b>: horários, quanto tempo cada passo levou, qual caminho a etiqueta seguiu e a mensagem de erro. <b>Nada de conteúdo de etiqueta</b> — nem endereço, nem destinatário, nem o PDF.</div>
   </div>
 
-  <button id="save">Salvar configurações</button>
+  <button id="save" hidden>Salvar</button>
   <div id="status" class="status"></div>
 
   </section>
