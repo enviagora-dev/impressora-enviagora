@@ -660,3 +660,15 @@ test('o endereco de atualizacao e um so, fora do nome da organizacao no GitHub',
     assert.ok(ps.includes("'" + fonte + "'"), 'o instalar.ps1 nao libera ' + fonte + ' e a instalacao do CRX falha');
   }
 });
+
+test('a tarja do WMS sempre pode ser fechada, e some se a extensao se atualizar', () => {
+  // v16.37.5: a tarja vermelha ficava travada em cima do WMS sem jeito de tirar. Dois
+  // motivos: nao tinha botao de fechar, e o content.js antigo (orfao depois de um update)
+  // nunca mais ouvia o storage, entao nem religar a extensao a tirava.
+  const c = lerSrc('content.js');
+  assert.match(c, /fechar\.addEventListener\('click'/, 'a tarja perdeu o botao de fechar');
+  assert.match(c, /'pointer-events:auto'/, 'o botao de fechar precisa receber clique (a tarja e pointer-events:none)');
+  assert.match(c, /function contextoVivo\(\)/, 'sumiu a deteccao do content.js orfao');
+  assert.match(c, /!motivo \|\| motivo === dispensada \|\| !contextoVivo\(\)/,
+    'pintarTarja voltou a pintar mesmo dispensada ou com o contexto morto');
+});
