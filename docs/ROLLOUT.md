@@ -117,8 +117,9 @@ sem olhar tela por tela.
 
 **g)** `F5` na tela do sistema e imprima uma etiqueta de teste. E uma dos Correios.
 
-> Não há senha para trocar. A senha é a mesma nas 60 máquinas — `impressora-enviagora` —
-> e serve só para ninguém desligar a extensão sem querer.
+> Não há senha para trocar. A senha do supervisor é a mesma nas 60 máquinas e serve só para
+> ninguém desligar a extensão sem querer. Ela **não fica escrita neste repositório** (que é
+> público): pegue com a supervisão ou no cofre de senhas da empresa.
 
 Vá marcando na [planilha de controle](#planilha-de-controle) no fim deste documento.
 
@@ -239,7 +240,7 @@ Se for urgente numa máquina específica, o operador pode abrir a extensão → 
 | O operador diz | O que é | O que fazer |
 |---|---|---|
 | "a etiqueta sai sem ajuste" | quase sempre é o `file://` | `chrome://extensions` → Detalhes → ligar "Permitir acesso a URLs de arquivo" |
-| "apareceu uma tarja **vermelha**" | alguém desligou nessa máquina | abrir a extensão e ligar de volta (senha: `impressora-enviagora`) |
+| "apareceu uma tarja **vermelha**" | alguém desligou nessa máquina | abrir a extensão e ligar de volta (ligar não pede senha) |
 | "apareceu uma tarja **laranja**" | pausa central, de propósito | não mexer; sai sozinha |
 | "a etiqueta sai cortada na borda" | faixa não imprimível da impressora | extensão → item 6 → margem de segurança de 0 para 1 ou 2 mm. **Não** mexer na dos Correios |
 | "o leitor dos Correios não bipa" | margem lateral demais | conferir se a margem dos Correios está em 1 mm |

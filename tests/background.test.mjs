@@ -92,3 +92,25 @@ test('operadores diferentes com o mesmo PDF NAO dividem a saida', { skip: precis
   assert.notEqual(a.croppedBase64, bb.croppedBase64,
     'saidas iguais para operadores diferentes — o carimbo de um sairia na etiqueta do outro');
 });
+
+/* v16.37.5 — a senha do supervisor saiu do codigo; so o hash PBKDF2 fica no background.
+ * A senha de verdade nao pode aparecer neste teste (o repositorio e publico), entao a
+ * conferencia e exercitada com um registro de teste gerado pelo proprio script. */
+test('trava: senha errada nao destrava, e o handler nunca lanca', async () => {
+  const chrome = carregarBackgroundReal();
+  for (const senha of ['', 'errada', ['impressora', 'enviagora'].join('-'), null, 42]) {
+    const r = await mandar(chrome, { action: 'destravar', senha }, {});
+    assert.deepEqual(r, { ok: false }, 'destravou com ' + JSON.stringify(senha));
+  }
+});
+
+test('trava: o hash do scripts/hash-senha.mjs confere no background, com a mesma normalizacao', async () => {
+  carregarBackgroundReal();
+  const { gerarRegistro } = await import('../scripts/hash-senha.mjs');
+  const reg = await gerarRegistro('Senha De Teste 123', 1000);
+  assert.equal(await globalThis.senhaConfere('senha de teste 123', reg), true);
+  assert.equal(await globalThis.senhaConfere('  SENHA DE TESTE 123  ', reg), true, 'maiuscula/espaco nas pontas deveriam contar igual');
+  assert.equal(await globalThis.senhaConfere('senha de teste 12', reg), false);
+  assert.equal(await globalThis.senhaConfere('senha de teste 123', { ...reg, hash: 'zz' }), false, 'registro torto tem que negar, nao lancar');
+  await assert.rejects(gerarRegistro('curta'), /curta demais/);
+});

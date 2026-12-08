@@ -28,11 +28,20 @@ const MARCA = 'ENVIAGORA_OK';
 // O QUE ESTA TRAVA PROTEGE, HONESTAMENTE
 // Ela impede o desligamento POR DESCUIDO: ninguem desliga sem querer, e o background
 // desfaz desligamento feito por fora do popup. So isso, e ja e o que a operacao precisa.
-// Ela NAO e segredo: este repositorio e publico, entao a senha abaixo e legivel por
-// qualquer um — e, mesmo que nao fosse, qualquer operador abre a pasta da extensao e le.
 // Continua valendo o que sempre valeu: nenhuma extensao impede desativar em
 // chrome://extensions. Ver docs/ARQUITETURA.md.
-const SENHA_PADRAO = 'impressora-enviagora';
+//
+// v16.37.5: A SENHA NAO ESTA MAIS NO CODIGO. Ate a v16.37.4 ela ficava escrita aqui, num
+// repositorio publico, e era o proprio nome do repositorio — qualquer operador desligava.
+// Agora so o hash (PBKDF2-SHA256, sal aleatorio) mora aqui. A senha fica com os supervisores
+// e no cofre de senhas da empresa. Para trocar: scripts/hash-senha.mjs gera um registro novo
+// e ele substitui o de baixo; sai numa versao nova, como qualquer mudanca.
+// A senha e comparada sem diferenca de maiuscula/minuscula e sem espacos nas pontas.
+const SENHA_HASH = Object.freeze({
+  iteracoes: 600000,
+  sal: '44d95d2bfa879e83601767db2d0e19dd',
+  hash: '902731b6fdc6175a700a3ea92878a10729897c803df8ae46afe20669944ab630'
+});
 // Janela, em ms, em que o desligamento fica liberado depois de a senha ser aceita
 // no popup. Fora dela qualquer tentativa de desligar e desfeita automaticamente.
 const JANELA_DESBLOQUEIO_MS = 60000;
@@ -186,7 +195,7 @@ chrome.runtime.onUpdateAvailable.addListener((detalhes) => {
 // politica corporativa impede — nenhuma extensao consegue.
 //
 // A partir da v16.35 a senha e uma constante unica da operacao e nao ha como troca-la
-// pelo popup. Ver o comentario longo em SENHA_PADRAO, no topo do arquivo.
+// pelo popup. Ver o comentario longo em SENHA_HASH, no topo do arquivo.
 
 function lerTrava() {
   return new Promise((resolve) => {
@@ -194,11 +203,32 @@ function lerTrava() {
   });
 }
 
-// A senha e uma constante publica, entao guardar hash com sal dela seria teatro: nao
-// protegeria de nada e daria a impressao errada de que protege. Comparacao direta, e o
-// comentario acima explicando o que a trava realmente faz.
-function senhaConfere(senha) {
-  return String(senha || '') === SENHA_PADRAO;
+// Mesma normalizacao do scripts/hash-senha.mjs. Se uma mudar, a outra muda junto.
+function normalizarSenha(senha) {
+  return String(senha || '').normalize('NFC').trim().toLowerCase();
+}
+
+// Deriva o PBKDF2 da senha digitada e compara com o registro. Nunca lanca: qualquer erro
+// (crypto indisponivel, registro torto) vale como senha errada, e a trava segue ligada.
+async function senhaConfere(senha, registro = SENHA_HASH) {
+  try {
+    const texto = normalizarSenha(senha);
+    if (!texto) return false;
+    const hex = (h) => new Uint8Array(h.match(/../g).map((b) => parseInt(b, 16)));
+    const chave = await crypto.subtle.importKey('raw', new TextEncoder().encode(texto),
+      'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: hex(registro.sal), iterations: registro.iteracoes },
+      chave, 256));
+    const alvo = hex(registro.hash);
+    if (bits.length !== alvo.length) return false;
+    let dif = 0;
+    for (let i = 0; i < bits.length; i++) dif |= bits[i] ^ alvo[i];
+    return dif === 0;
+  } catch (e) {
+    console.warn('[Enviagora] nao consegui conferir a senha:', e && e.message);
+    return false;
+  }
 }
 
 async function liberarDesligamento() {
@@ -494,7 +524,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // ── trava por senha (falado so pelo popup) ──
   if (msg && msg.action === 'destravar') {
     (async () => {
-      const ok = senhaConfere(msg.senha);
+      const ok = await senhaConfere(msg.senha);
       if (ok) await liberarDesligamento();
       sendResponse({ ok });
     })();

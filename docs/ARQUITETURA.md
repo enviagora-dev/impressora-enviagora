@@ -372,13 +372,16 @@ refatorar a lógica de impressão. Cada uma precisa de uma decisão explícita.
 
 6. ~~A senha de fábrica está no código e precisa ser trocada máquina a máquina.~~
    **Resolvido na v16.35, por decisão da operação:** a senha virou uma constante única
-   (`impressora-enviagora`) e o caminho de troca saiu do popup. O motivo é bom — trocar
+   e o caminho de troca saiu do popup. O motivo é bom — trocar
    senha em 60 máquinas era mais um passo manual no rollout, e senha diferente em cada
    uma vira chamado de suporte quando ninguém lembra qual é.
 
-   O que isso custa, dito na cara: **o repositório é público, então a senha é legível por
-   qualquer um.** Ela nunca foi segredo de verdade (qualquer operador abre a pasta da
-   extensão e lê), e o que a trava realmente entrega continua igual: ninguém desliga a
+   **v16.37.5:** até a v16.37.4 a senha ficava escrita no código deste repositório público
+   (e era o nome dele). Agora o código guarda só o hash PBKDF2-SHA256 com sal (`SENHA_HASH`
+   em `background.js`); a senha fica com a supervisão e no cofre da empresa. Trocar:
+   `node scripts/hash-senha.mjs` (lê a senha do teclado, não da linha de comando) gera o
+   registro novo, que substitui o `SENHA_HASH` numa versão nova. O que a trava entrega
+   continua igual: ninguém desliga a
    extensão *sem querer*, e desligamento feito por fora do popup é revertido pelo
    background. Para impedir um desligamento *deliberado*, só política corporativa —
    nenhuma extensão consegue bloquear `chrome://extensions`.

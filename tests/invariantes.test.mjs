@@ -243,9 +243,17 @@ test('a senha e unica e nao ha mais como troca-la pelo popup', () => {
   const popupJs = lerSrc('popup.js');
   const popupHtml = lerSrc('popup.html');
 
-  const constante = bg.match(/const SENHA_PADRAO = '([^']+)'/);
-  assert.ok(constante, 'nao achei SENHA_PADRAO em background.js');
-  assert.equal(constante[1], 'impressora-enviagora');
+  // v16.37.5: a senha saiu do codigo. So o hash PBKDF2 fica aqui, e a senha antiga (que
+  // era o nome do repositorio) nao pode voltar em lugar nenhum.
+  assert.doesNotMatch(bg, /SENHA_PADRAO/, 'a senha em texto puro voltou para o background.js');
+  assert.match(bg, /const SENHA_HASH = Object\.freeze\(\{\s*iteracoes: (\d+),\s*sal: '[0-9a-f]{32}',\s*hash: '[0-9a-f]{64}'/,
+    'SENHA_HASH sumiu ou mudou de formato');
+  assert.ok(Number(bg.match(/iteracoes: (\d+)/)[1]) >= 600000, 'PBKDF2 com menos de 600 mil iteracoes');
+  const antiga = ['impressora', 'enviagora'].join('-');
+  for (const rel of ['src/background.js', 'src/popup.html', 'src/popup.js', 'docs/ROLLOUT.md', 'docs/ARQUITETURA.md']) {
+    const t = fs.readFileSync(path.join(RAIZ, rel), 'utf8');
+    assert.doesNotMatch(t, new RegExp('[`\'"(]' + antiga + '[`\'")]'), rel + ' voltou a escrever a senha antiga');
+  }
 
   // O caminho de troca sumiu dos tres arquivos — sobrar metade dele e pior que nada:
   // um botao que chama um handler inexistente falha em silencio na frente do operador.
@@ -262,7 +270,8 @@ test('a senha e unica e nao ha mais como troca-la pelo popup', () => {
   assert.doesNotMatch(popupHtml, /impressora-enviagora<\/b>/, 'popup.html voltou a mostrar a senha');
 
   // E o desbloqueio em si continua de pe.
-  assert.match(bg, /function senhaConfere\(senha\)/);
+  assert.match(bg, /async function senhaConfere\(senha, registro = SENHA_HASH\)/);
+  assert.match(bg, /const ok = await senhaConfere\(msg\.senha\)/, 'o handler parou de esperar a conferencia da senha');
   assert.match(bg, /action === 'destravar'/);
   assert.match(bg, /desligamento sem senha — revertendo/);
 });
