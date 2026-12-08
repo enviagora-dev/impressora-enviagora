@@ -108,11 +108,15 @@
     const m = MOTIVOS[motivo];
     const t = document.createElement('div');
     t.id = ID_TARJA;
+    // v16.37.7: no canto inferior direito, e nao mais como faixa no topo. A faixa cobria o
+    // topo de qualquer site (o WMS e o resto); no canto ela continua vermelha e visivel,
+    // mas nao tampa menu, busca nem botao de ninguem.
     t.style.cssText = [
-      'position:fixed', 'left:0', 'right:0', 'top:0', 'z-index:2147483647',
-      'background:' + m.cor, 'color:#fff', 'font:700 13px/1.4 Arial,Helvetica,sans-serif',
-      'padding:8px 28px 8px 12px', 'text-align:center', 'letter-spacing:.2px',
-      'box-shadow:0 2px 8px rgba(0,0,0,.3)', 'pointer-events:none'
+      'position:fixed', 'right:12px', 'bottom:12px', 'z-index:2147483647',
+      'max-width:320px', 'border-radius:8px',
+      'background:' + m.cor, 'color:#fff', 'font:700 12px/1.35 Arial,Helvetica,sans-serif',
+      'padding:8px 26px 8px 12px', 'text-align:left', 'letter-spacing:.2px',
+      'box-shadow:0 4px 14px rgba(0,0,0,.35)', 'pointer-events:none'
     ].join(';');
     t.appendChild(document.createTextNode(m.texto));
 
@@ -125,7 +129,7 @@
     // atencao, e o X nao pode convidar o operador a fechar e seguir com a extensao
     // desligada. Ele existe para quem sabe que esta ali; so fica nitido sob o mouse.
     fechar.style.cssText = [
-      'position:absolute', 'right:4px', 'top:50%', 'transform:translateY(-50%)',
+      'position:absolute', 'right:3px', 'top:3px',
       'width:18px', 'height:18px', 'border:0', 'border-radius:3px', 'cursor:pointer',
       'background:transparent', 'color:#fff', 'opacity:.3', 'font:400 13px/18px Arial,sans-serif',
       'padding:0', 'margin:0', 'pointer-events:auto'
