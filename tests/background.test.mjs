@@ -93,7 +93,7 @@ test('operadores diferentes com o mesmo PDF NAO dividem a saida', { skip: precis
     'saidas iguais para operadores diferentes — o carimbo de um sairia na etiqueta do outro');
 });
 
-/* v16.37.5 — a senha do supervisor saiu do codigo; so o hash PBKDF2 fica no background.
+/* v16.37.6 — a senha do supervisor saiu do codigo; so o hash PBKDF2 fica no background.
  * A senha de verdade nao pode aparecer neste teste (o repositorio e publico), entao a
  * conferencia e exercitada com um registro de teste gerado pelo proprio script. */
 test('trava: senha errada nao destrava, e o handler nunca lanca', async () => {

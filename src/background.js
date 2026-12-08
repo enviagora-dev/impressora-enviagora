@@ -31,7 +31,7 @@ const MARCA = 'ENVIAGORA_OK';
 // Continua valendo o que sempre valeu: nenhuma extensao impede desativar em
 // chrome://extensions. Ver docs/ARQUITETURA.md.
 //
-// v16.37.5: A SENHA NAO ESTA MAIS NO CODIGO. Ate a v16.37.4 ela ficava escrita aqui, num
+// v16.37.6: A SENHA NAO ESTA MAIS NO CODIGO. Ate a v16.37.4 ela ficava escrita aqui, num
 // repositorio publico, e era o proprio nome do repositorio — qualquer operador desligava.
 // Agora so o hash (PBKDF2-SHA256, sal aleatorio) mora aqui. A senha fica com os supervisores
 // e no cofre de senhas da empresa. Para trocar: scripts/hash-senha.mjs gera um registro novo
