@@ -25,6 +25,10 @@ dist/
 _site/
 site/updates.xml
 
+# Etiquetas reais de teste: tem dado de cliente e moram no repositorio PRIVADO
+# enviagora-dev/impressora-enviagora-fixtures. Ver tests/fixtures/LEIA-ME.txt.
+tests/fixtures/**/*.pdf
+
 # Node
 node_modules/
 npm-debug.log*
