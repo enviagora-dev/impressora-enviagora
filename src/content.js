@@ -111,7 +111,7 @@
     t.style.cssText = [
       'position:fixed', 'left:0', 'right:0', 'top:0', 'z-index:2147483647',
       'background:' + m.cor, 'color:#fff', 'font:700 13px/1.4 Arial,Helvetica,sans-serif',
-      'padding:8px 44px 8px 12px', 'text-align:center', 'letter-spacing:.2px',
+      'padding:8px 28px 8px 12px', 'text-align:center', 'letter-spacing:.2px',
       'box-shadow:0 2px 8px rgba(0,0,0,.3)', 'pointer-events:none'
     ].join(';');
     t.appendChild(document.createTextNode(m.texto));
@@ -121,12 +121,17 @@
     fechar.textContent = '\u00d7';
     fechar.title = 'Fechar este aviso';
     fechar.setAttribute('aria-label', 'Fechar este aviso');
+    // Discreto de proposito (pedido da operacao): o aviso tem que continuar chamando
+    // atencao, e o X nao pode convidar o operador a fechar e seguir com a extensao
+    // desligada. Ele existe para quem sabe que esta ali; so fica nitido sob o mouse.
     fechar.style.cssText = [
-      'position:absolute', 'right:6px', 'top:50%', 'transform:translateY(-50%)',
-      'width:30px', 'height:30px', 'border:0', 'border-radius:6px', 'cursor:pointer',
-      'background:rgba(255,255,255,.18)', 'color:#fff', 'font:700 20px/30px Arial,sans-serif',
+      'position:absolute', 'right:4px', 'top:50%', 'transform:translateY(-50%)',
+      'width:18px', 'height:18px', 'border:0', 'border-radius:3px', 'cursor:pointer',
+      'background:transparent', 'color:#fff', 'opacity:.3', 'font:400 13px/18px Arial,sans-serif',
       'padding:0', 'margin:0', 'pointer-events:auto'
     ].join(';');
+    fechar.addEventListener('mouseenter', () => { fechar.style.opacity = '1'; });
+    fechar.addEventListener('mouseleave', () => { fechar.style.opacity = '.3'; });
     fechar.addEventListener('click', (ev) => {
       ev.preventDefault(); ev.stopPropagation();
       dispensada = motivo;
