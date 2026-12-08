@@ -34,6 +34,9 @@
     jul: 6, ago: 7, aug: 7, set: 8, sep: 8, out: 9, oct: 9, nov: 10, dez: 11, dec: 11 };
 
   // ── texto do PDF sem pdf.js ────────────────────────────────────────────────
+  // escapes de string literal do PDF (\n vira byte 0x0A, não a letra n — numa fonte CID
+  // esse byte é metade do código de um glifo, ex.: o "1" da data do TikTok)
+  const ESC = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', '\n': '', '\r': '' };
   function textoDaPagina(page) {
     const L = raiz.PDFLib;
     const ctx = page.doc.context;
@@ -123,7 +126,7 @@
           continue;
         }
         const bin = x[0] === '(' ? x.slice(1, -1).replace(/\\([0-7]{1,3}|.)/g, (_, c) =>
-          /^[0-7]+$/.test(c) ? String.fromCharCode(parseInt(c, 8)) : c) : hex2bin(x.slice(1, -1));
+          /^[0-7]+$/.test(c) ? String.fromCharCode(parseInt(c, 8)) : (ESC[c] !== undefined ? ESC[c] : c)) : hex2bin(x.slice(1, -1));
         if (mapa) {
           let o = '';
           for (let i = 0; i + 1 < bin.length; i += 2) o += mapa.get((bin.charCodeAt(i) << 8) | bin.charCodeAt(i + 1)) || '';
@@ -257,7 +260,7 @@
       }
     }
     if (c === 'tiktok') {
-      m = t.match(/\b(20\d{2})-(\d{2})-(\d{2})\s+\d{2}:\d{2}/);
+      m = t.match(/\b(20\d{2})-(\d{2})-(\d{2})\s*\d{2}:\d{2}/);
       if (m) return tiktok(new Date(+m[1], +m[2] - 1, +m[3]));
     }
     return null;
