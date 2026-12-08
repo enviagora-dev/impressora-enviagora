@@ -80,23 +80,68 @@
     }
   };
 
+  // v16.37.5: a tarja tem botao de fechar. Antes ela so saia religando a extensao — e
+  // havia um caso em que nem isso adiantava (ver "contexto morto" abaixo), entao ela ficava
+  // travada em cima do WMS. Fechar vale para ESTA aba e para ESTE motivo: se o motivo mudar
+  // (desligada -> pausada) ou a pagina recarregar ainda desligada, ela volta.
+  let dispensada = null;
+  let vigiaContexto = null;
+
+  // Contexto morto: quando a extensao se atualiza, o content.js que ja estava nesta aba
+  // perde a ligacao com ela (chrome.runtime.id some) e nunca mais ouve o storage. A tarja
+  // que ele pintou ficava para sempre, mesmo com a extensao nova ligada. Agora, se a
+  // ligacao cair, a tarja sai: quem decide se ela volta e o content.js novo, no proximo F5.
+  function contextoVivo() {
+    try { return Boolean(chrome.runtime && chrome.runtime.id); } catch (e) { return false; }
+  }
+
   function pintarTarja(motivo) {
     const velha = document.getElementById(ID_TARJA);
-    if (!motivo) { if (velha) velha.remove(); return; }
+    if (!motivo) dispensada = null;
+    if (!motivo || motivo === dispensada || !contextoVivo()) {
+      if (velha) velha.remove();
+      return;
+    }
     if (!document.body) return;
     if (velha) velha.remove();
 
     const m = MOTIVOS[motivo];
     const t = document.createElement('div');
     t.id = ID_TARJA;
-    t.textContent = m.texto;
     t.style.cssText = [
       'position:fixed', 'left:0', 'right:0', 'top:0', 'z-index:2147483647',
       'background:' + m.cor, 'color:#fff', 'font:700 13px/1.4 Arial,Helvetica,sans-serif',
-      'padding:8px 12px', 'text-align:center', 'letter-spacing:.2px',
+      'padding:8px 44px 8px 12px', 'text-align:center', 'letter-spacing:.2px',
       'box-shadow:0 2px 8px rgba(0,0,0,.3)', 'pointer-events:none'
     ].join(';');
+    t.appendChild(document.createTextNode(m.texto));
+
+    const fechar = document.createElement('button');
+    fechar.type = 'button';
+    fechar.textContent = '\u00d7';
+    fechar.title = 'Fechar este aviso';
+    fechar.setAttribute('aria-label', 'Fechar este aviso');
+    fechar.style.cssText = [
+      'position:absolute', 'right:6px', 'top:50%', 'transform:translateY(-50%)',
+      'width:30px', 'height:30px', 'border:0', 'border-radius:6px', 'cursor:pointer',
+      'background:rgba(255,255,255,.18)', 'color:#fff', 'font:700 20px/30px Arial,sans-serif',
+      'padding:0', 'margin:0', 'pointer-events:auto'
+    ].join(';');
+    fechar.addEventListener('click', (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      dispensada = motivo;
+      t.remove();
+    });
+    t.appendChild(fechar);
     document.body.appendChild(t);
+
+    if (!vigiaContexto) {
+      vigiaContexto = setInterval(() => {
+        if (contextoVivo() && document.getElementById(ID_TARJA)) return;
+        if (!contextoVivo()) { const x = document.getElementById(ID_TARJA); if (x) x.remove(); }
+        clearInterval(vigiaContexto); vigiaContexto = null;
+      }, 3000);
+    }
   }
 
   if (window.top === window) {
