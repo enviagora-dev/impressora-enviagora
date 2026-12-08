@@ -3,7 +3,7 @@
   "_como_mexer": "1) edite o valor; 2) suba configVersion em 1; 3) commit na main. O GitHub Actions valida as faixas e publica no Pages. Valor fora da faixa NAO derruba o arquivo inteiro: aquele campo e recusado e a maquina segue com o padrao embutido, com o motivo aparecendo no item 9 do popup.",
   "_faixas": "As faixas validas estao em src/config-padrao.js (ESQUEMA) e sao testadas em tests/config.test.mjs. Campo que nao existe no ESQUEMA e ignorado.",
 
-  "configVersion": 3,
+  "configVersion": 4,
   "minSchemaVersion": 1634,
 
   "_killSwitch": "FREIO DE EMERGENCIA. Ligue (true) quando um ajuste quebrar a operacao: a extensao para de interceptar e o PDF original imprime como antes dela existir. As maquinas pegam em ate 1 hora, ou na hora se o operador abrir o popup e clicar em 'Buscar configuracao agora'. A tarja ambar no topo do WMS avisa que a pausa e central, para ninguem sair mexendo na maquina.",
@@ -41,6 +41,9 @@
 
     "_conferirA4NoMotor": "FREIO DA v16.36.7. 'A4 retrato de 1 pagina' e a unica regra de deteccao sem prova por tras: descreve etiqueta da Shopee e descreve tambem etiqueta dos Correios impressa em folha A4. Ligado, esse palpite passa pelo motor antes de virar recorte, e foi o que fez duas etiquetas dos Correios sairem com 98 mm em vez de 64 mm e 61 mm. O custo e ate 2 s a mais SO nas etiquetas A4; motor mudo ou lento cai no recorte antigo sozinho, registrando a4-motor-mudo no diagnostico. Se alguma etiqueta da SHOPEE sair diferente do que saia antes, ou se as A4 ficarem lentas, ponha false e suba a configVersion: volta exatamente o comportamento da v16.36.6.",
     "conferirA4NoMotor": true,
+
+    "_permitirAjusteLocal": "v16.37.3: false = as estacoes seguem SO este arquivo; o que alguem mexeu no popup de uma maquina deixa de valer (e o popup nao mostra mais esses campos). Ponha true e suba a configVersion para voltar ao comportamento antigo, em que o ajuste da maquina ganha deste arquivo.",
+    "permitirAjusteLocal": false,
 
     "_bloquearEcoDePrint": "Ignora um segundo print() que chega em menos de 1,5 s do anterior SEM ajuste proprio. O diagnostico de producao mostrou esse eco chegando 15 ms depois e caindo em cima do preview recem-aberto - e assim que aparece o 'Falha ao imprimir'. Se alguma etiqueta legitima parar de sair, ponha false e suba a configVersion.",
     "bloquearEcoDePrint": true,

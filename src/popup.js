@@ -92,9 +92,13 @@ function descreverCache(cache, delta) {
 
   const meus = CFG.CAMPOS.filter((k) => k !== 'enabled' && k !== 'lockEnabled' &&
                                         delta[k] !== undefined);
-  elListaAjustes.innerHTML = meus.length
-    ? '<b>Ajustes desta máquina</b> (ganham da matriz): ' + meus.join(', ')
-    : 'Esta máquina não tem nenhum ajuste manual — segue 100% o padrão da empresa.';
+  const liberado = cache && cache.campos && cache.campos.permitirAjusteLocal === true;
+  elListaAjustes.innerHTML = !meus.length
+    ? 'Esta máquina segue 100% o padrão da empresa.'
+    : liberado
+      ? '<b>Ajustes desta máquina</b> (liberados pela matriz): ' + meus.join(', ')
+      : 'Esta máquina segue 100% o padrão da empresa. ' + meus.length +
+        ' ajuste(s) antigo(s) daqui estão guardados mas <b>não valem</b>.';
 }
 
 /* Marca, no proprio seletor, qual opcao e o padrao da empresa AGORA.
@@ -190,7 +194,11 @@ function fecharSenha() {
 }
 
 elEnabled.addEventListener('change', () => {
-  if (elEnabled.checked) { fecharSenha(); pintarAviso(); return; }
+  if (elEnabled.checked) {
+    fecharSenha(); pintarAviso();
+    document.getElementById('save').click();      // religar grava na hora
+    return;
+  }
 
   const travaLigada = document.getElementById('lockEnabled').checked;
   if (!travaLigada || desligamentoLiberado) { pintarAviso(); return; }
@@ -210,7 +218,8 @@ document.getElementById('senhaOk').addEventListener('click', async () => {
       elEnabled.checked = false;
       fecharSenha();
       pintarAviso();
-      setStatus('Desligamento liberado — clique em Salvar.');
+      setStatus('Desligamento liberado.');
+      document.getElementById('save').click();   // grava na hora: o popup não tem mais botão Salvar
     } else {
       erroSenha.textContent = 'Senha incorreta.';
       inputSenha.select();
@@ -345,7 +354,8 @@ document.getElementById('limparDiag').addEventListener('click', async () => {
 // ── Voltar ao padrão da empresa ────────────────────────────────────────────
 // Apaga os ajustes locais e devolve a máquina ao padrão vigente (embutido + remoto).
 // Não mexe em enabled nem em lockEnabled: estado de segurança é outra conversa.
-document.getElementById('reset').addEventListener('click', () => {
+const btnReset = document.getElementById('reset');
+if (btnReset) btnReset.addEventListener('click', () => {
   const apagar = CFG.CAMPOS.filter((k) => k !== 'enabled' && k !== 'lockEnabled');
   chrome.storage.sync.remove(apagar, async () => {
     await recarregar();
