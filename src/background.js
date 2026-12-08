@@ -13,6 +13,8 @@ importScripts('pdf-lib.min.js');
 importScripts('crop-etiqueta.js');
 importScripts('config-padrao.js');
 importScripts('diagnostico.js');
+importScripts('logo-enviagora.js');
+importScripts('dpe.js');
 
 const processedFileTabs = new Set();
 const MARCA = 'ENVIAGORA_OK';
@@ -349,6 +351,10 @@ const emVoo = new Map();          // chave -> Promise<{ b64, via }>
 // aqui existe um recorte de reserva perfeitamente utilizavel (o de hoje), entao esperar
 // os 8 s do caminho normal seria trocar uma etiqueta pequena por uma etiqueta atrasada.
 const TETO_MOTOR_PALPITE_MS = 2000;
+// Resposta do motor quando ele LEU o texto e viu que o PDF nao e etiqueta (romaneio /
+// lista de expedicao). Diferente de null: null e "motor mudo, siga no caminho rapido";
+// isto e "nao mexa, imprima o original".
+const PASSAR = '__ENVIAGORA_PASSAR__';
 const JANELA_DEDUP_MS = 4000;
 
 /* A chave e o que define "o mesmo pedido". Nao usamos o base64 inteiro como chave para
@@ -432,9 +438,36 @@ async function calcular(msg, operador, tabId, cfg) {
    * o motor rodaria, devolveria o MESMO recorte que o caminho rapido devolveria, e a
    * etiqueta teria pago a ida e volta a toa. Amarrando as duas chaves, o interruptor do
    * popup passa a ligar e desligar o recurso INTEIRO, e nao metade dele. */
-  if (retrato.nome && retrato.palpite && cfg.correiosFit && cfg.conferirA4NoMotor !== false &&
+  /* NAO E ETIQUETA (v16.37.3)
+   *
+   * O QUE ACONTECIA
+   * A LISTA DE EXPEDICAO do romaneio (A4 paisagem, 2 a 9+ paginas) caia na regra
+   * "A4 paisagem = Mercado Livre" e saia como UMA etiqueta 10x15 com o canto esquerdo da
+   * primeira pagina. As outras paginas sumiam. Reproduzido com dois romaneios reais
+   * (#OE-37953, 9 paginas; #OE-48125, 2 paginas) baixados do WMS.
+   *
+   * O CONSERTO, em duas camadas:
+   *  1. sem prova geometrica e com mais de 2 paginas, nao e etiqueta: imprime o original.
+   *     Nao depende do motor, entao vale mesmo com ele mudo.
+   *  2. A4 paisagem de ate 2 paginas (Mercado Livre OU romaneio curto) passa pelo motor,
+   *     que le o texto; "LISTA DE EXPEDICAO" / "RELACAO DE PEDIDOS" devolve PASSAR.
+   *     Motor mudo ou lento: segue no recorte do Mercado Livre de sempre. */
+  if (!retrato.nome && retrato.paginas > 2) {
+    return { b64: null, via: 'nao e etiqueta (' + retrato.paginas + ' paginas) — original' };
+  }
+  if (retrato.nome === 'Mercado Livre' && cfg.conferirA4NoMotor !== false &&
       !msg.semMotor && tabId != null) {
     const viaMotor = await pedirAoMotor(tabId, msg.base64, operador, TETO_MOTOR_PALPITE_MS);
+    if (viaMotor === PASSAR) return { b64: null, via: 'nao e etiqueta (texto) — original' };
+    if (viaMotor) return { b64: viaMotor, via: 'motor (paisagem conferida)' };
+    self.EnviagoraDiag.registrar('a4-motor-mudo', { detectada: retrato.nome });
+  }
+
+  if (retrato.nome && retrato.palpite && (cfg.correiosFit || cfg.correiosA4 !== false) &&
+      cfg.conferirA4NoMotor !== false &&
+      !msg.semMotor && tabId != null) {
+    const viaMotor = await pedirAoMotor(tabId, msg.base64, operador, TETO_MOTOR_PALPITE_MS);
+    if (viaMotor === PASSAR) return { b64: null, via: 'nao e etiqueta (texto) — original' };
     if (viaMotor) return { b64: viaMotor, via: 'motor (A4 conferida)' };
     self.EnviagoraDiag.registrar('a4-motor-mudo', { detectada: retrato.nome });
   }
@@ -451,6 +484,7 @@ async function calcular(msg, operador, tabId, cfg) {
   // e justamente a etiqueta que a deteccao NAO reconheceu.
   if (!msg.semMotor && tabId != null) {
     const viaMotor = await pedirAoMotor(tabId, msg.base64, operador);
+    if (viaMotor === PASSAR) return { b64: null, via: 'nao e etiqueta (texto) — original' };
     if (viaMotor) return { b64: viaMotor, via: 'motor (recorte por leitura)' };
   }
   return { b64: await processarBasico(msg.base64, operador), via: 'background (ajuste padrão)' };
@@ -568,7 +602,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 // Motor enxuto: só o necessário para o recorte dos Correios. A reconstrução do código
 // de barras (J&T) saiu — ela varria a imagem inteira linha por linha e era o que fazia a
 // janela de impressão ficar carregando.
-const MOTOR_ARQUIVOS = ['lib/pdf.min.js', 'pdf-lib.min.js', 'crop-etiqueta.js', 'config-padrao.js', 'diagnostico.js', 'labeler.js', 'motor.js'];
+const MOTOR_ARQUIVOS = ['lib/pdf.min.js', 'pdf-lib.min.js', 'crop-etiqueta.js', 'config-padrao.js', 'diagnostico.js', 'logo-enviagora.js', 'dpe.js', 'labeler.js', 'motor.js'];
 const motorNaAba = new Map();   // tabId -> Promise de injeção
 
 // O motor responde ao ping? (o service worker pode ter sido suspenso e perdido o mapa)
@@ -642,7 +676,7 @@ function pedirAoMotor(tabId, base64, operatorName, tetoMs) {
           self.EnviagoraDiag.registrar('motor-mudo', { erro: chrome.runtime.lastError.message });
             resolve(null); return;
           }
-          resolve((resp && resp.b64) || null);
+          resolve(resp && resp.passar ? PASSAR : ((resp && resp.b64) || null));
         });
     } catch (e) { clearTimeout(prazo); resolve(null); }
   });
@@ -680,7 +714,10 @@ function detectLabel(page, pageCount) {
   // o detector geometrico achou um retangulo 4x6, a Amazon tem mais de uma pagina, o
   // Mercado Livre e paisagem. Esta aqui e so "sobrou A4". Ver calcular().
   if (a4Retrato && pageCount === 1) return { name: 'Shopee',        left: 0, bottom: 398, width: 300, height: 444, palpite: true };
-  if (a4Paisagem)                   return { name: 'Mercado Livre', left: 0, bottom: 154, width: 300, height: 410 };
+  // Paisagem so e Mercado Livre com ate 2 paginas (etiqueta + declaracao). A LISTA DE
+  // EXPEDICAO (romaneio) tambem e A4 paisagem e vinha 9 paginas encolhidas numa etiqueta
+  // 10x15 so com a primeira. Ver NAO E ETIQUETA em calcular().
+  if (a4Paisagem && pageCount <= 2) return { name: 'Mercado Livre', left: 0, bottom: 154, width: 300, height: 410 };
   return null;
 }
 
@@ -838,8 +875,16 @@ async function desenhar(novo, outPage, srcPage, crop, s, operador) {
   const temHdr = Boolean(s.addHeaderText) && String(s.headerText || '').trim().length > 0;
   const temOp  = Boolean(s.addOperatorName) && Boolean(operador);
 
+  // v16.37.3: faixa da DPE no topo (ver dpe.js). Erro ou canal desconhecido = sem faixa.
+  const dpe = (s.faixaDpe !== false && self.EnviagoraDPE) ? self.EnviagoraDPE.calcular(srcPage) : null;
+  // Barra única do topo: DPE à esquerda + logo à direita (ou só o logo, se não houver DPE).
+  // Substitui a faixa + a linha "PEDIDO PROCESSADO E EMBALADO POR" (ganha ~4 mm de etiqueta).
+  const temBarra = Boolean(dpe) || temHdr;
+  const hFaixa = temBarra ? (dpe ? mmToPt(6) : mmToPt(4.5)) : 0;
+  const gapFaixa = temBarra ? hFaixa + 2 : 0;
+
   const linha = (temTs || temOp) ? Math.max(fTs, temOp ? fOp : 0) + 3 : 0;
-  const gapTopo  = (temHdr ? fHdr + 3 : 0) + (temTs && ['top','both'].includes(s.timestampPosition) ? linha : 0);
+  const gapTopo  = gapFaixa + (temTs && ['top','both'].includes(s.timestampPosition) ? linha : 0);
   const gapBaixo = ((temTs && ['bottom','both'].includes(s.timestampPosition)) || temOp) ? linha : 0;
 
   const dispW = Math.max(20, W - margem * 2);
@@ -848,7 +893,7 @@ async function desenhar(novo, outPage, srcPage, crop, s, operador) {
   const dw = crop.width * fit, dh = crop.height * fit;
 
   let x = margem + (dispW - dw) / 2 + offX;
-  let y = margem + gapBaixo + (dispH - dh) / 2 + offY;
+  let y = margem + gapBaixo + (s.alinharTopo !== false ? (dispH - dh) : (dispH - dh) / 2) + offY;
   if (!s.centerContent) { x = margem + offX; y = margem + gapBaixo + offY; }
 
   const emb = await novo.embedPage(srcPage, {
@@ -859,21 +904,37 @@ async function desenhar(novo, outPage, srcPage, crop, s, operador) {
 
   const font = await novo.embedFont(PDFLib.StandardFonts.Helvetica);
   const centro = (t, size) => Math.max(margem, (W - font.widthOfTextAtSize(t, size)) / 2);
-
-  if (temHdr) {
-    const t = String(s.headerText).trim();
-    outPage.drawText(t, { x: centro(t, fHdr), y: H - margem - fHdr, size: fHdr, font });
+  if (temBarra) {
+    let ok = false;
+    try {
+      const negrito = await novo.embedFont(PDFLib.StandardFonts.HelveticaBold);
+      ok = self.EnviagoraDPE.desenharBarra(outPage, negrito, dpe, W, margem, H - margem - hFaixa, hFaixa,
+        s.headerLogo !== false && temHdr);
+    } catch (e) {}
+    if (!ok && temHdr) {   // rede de segurança: o texto antigo, na mesma faixa
+      const t = String(s.headerText).trim();
+      outPage.drawText(t, { x: centro(t, fHdr), y: H - margem - hFaixa + (hFaixa - fHdr) / 2, size: fHdr, font });
+    }
   }
   const dataTxt = temTs ? `${s.timestampText || 'DDI:'} ${agora()}` : '';
   const opTxt = temOp ? `OPERADOR: ${operador}` : '';
   const rodape = [dataTxt, opTxt].filter(Boolean).join('   |   ');
   if (rodape && ((temTs && ['bottom','both'].includes(s.timestampPosition)) || temOp)) {
-    outPage.drawText(rodape, { x: centro(rodape, fTs), y: margem + 3, size: fTs, font });
+    // v16.37.3: rodapé (DDI | OPERADOR) em negrito, para ler de longe; encolhe se não couber
+      try {
+        const fB = await novo.embedFont(PDFLib.StandardFonts.HelveticaBold);
+        let tam = fTs;
+        while (tam > 5 && fB.widthOfTextAtSize(rodape, tam) > W - margem * 2) tam -= 0.5;
+        const xB = Math.max(margem, (W - fB.widthOfTextAtSize(rodape, tam)) / 2);
+        outPage.drawText(rodape, { x: xB, y: margem + 3, size: tam, font: fB });
+      } catch (e) {
+        outPage.drawText(rodape, { x: centro(rodape, fTs), y: margem + 3, size: fTs, font });
+      }
   }
   if (temTs && ['top','both'].includes(s.timestampPosition)) {
     outPage.drawText(dataTxt, {
       x: centro(dataTxt, fTs),
-      y: H - margem - fTs - (temHdr ? fHdr + 3 : 0), size: fTs, font
+      y: H - margem - gapFaixa - fTs, size: fTs, font
     });
   }
 }

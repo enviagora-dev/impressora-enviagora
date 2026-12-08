@@ -79,6 +79,12 @@
      * 61 mm de largura numa etiqueta de 100 mm por causa disso. Ligado, o palpite passa
      * pelo motor antes de virar recorte. Desligado, volta o comportamento anterior. */
     conferirA4NoMotor: true,
+    /* v16.37.3 — AJUSTE LOCAL TRAVADO. As estações passaram a seguir SÓ o padrão da
+     * empresa (embutido + config remoto): o que alguém mexeu no popup de uma máquina deixa
+     * de valer, e o popup não mostra mais esses campos. Só "ligar/desligar" continua local.
+     * Se precisar voltar ao comportamento antigo (ajuste da máquina ganha da matriz), põe
+     * true no config remoto — vale em até 1 hora, sem publicar versão. */
+    permitirAjusteLocal: false,
     outputWidthMm: 100,
     outputHeightMm: 150,
     marginMm: 2,
@@ -91,6 +97,8 @@
     addHeaderText: true,
     headerText: 'PEDIDO PROCESSADO E EMBALADO POR ENVIAGORA',
     headerFontSize: 8,
+    headerLogo: true,
+    faixaDpe: true,
     addOperatorName: true,
     operatorNameFontSize: 9,
     batchMode: false,
@@ -116,6 +124,8 @@
      * dentro do papel — e o defeito de 19/08, descrito em docs/LOGICA-DO-MOTOR.md.
      * Etiqueta que ja vem em 100x150 continua saindo, so que sem a ampliacao. */
     correiosFit: false,
+    correiosA4: true,
+    alinharTopo: true,
     correiosScope: 'correios',
     correiosPadMm: 0.5,
     correiosMarginMm: 1,
@@ -154,6 +164,8 @@
 
     // Correios — a zona de risco. Ver o comentario em labeler.js/desenhar.
     correiosFit: { tipo: 'bool', remoto: true },
+    correiosA4: { tipo: 'bool', remoto: true },
+    alinharTopo: { tipo: 'bool', remoto: true },
     correiosScope: { tipo: 'enum', opcoes: ['correios', 'unknown'], remoto: true },
     correiosPadMm: { tipo: 'num', min: 0, max: 5, remoto: true },
     // Teto de 3 mm de proposito, e nao os 20 do marginMm: acima disso a etiqueta dos
@@ -174,11 +186,14 @@
     pularJaAjustado: { tipo: 'bool', remoto: true },
     deduplicarCrop: { tipo: 'bool', remoto: true },
     conferirA4NoMotor: { tipo: 'bool', remoto: true },
+    permitirAjusteLocal: { tipo: 'bool', remoto: true },
 
     // Textos e carimbos
     addHeaderText: { tipo: 'bool', remoto: true },
     headerText: { tipo: 'texto', max: 80, remoto: true },
     headerFontSize: { tipo: 'num', min: 5, max: 14, remoto: true },
+    headerLogo: { tipo: 'bool', remoto: true },
+    faixaDpe: { tipo: 'bool', remoto: true },
     addTimestamp: { tipo: 'bool', remoto: true },
     timestampPosition: { tipo: 'enum', opcoes: ['none', 'top', 'bottom', 'both'], remoto: true },
     timestampText: { tipo: 'texto', max: 20, remoto: true },
@@ -279,16 +294,20 @@
   }
 
   /* ── Precedencia ──────────────────────────────────────────────────────────
-     embutido  <  remoto  <  ajuste manual do operador
-     O remoto define o PADRAO da empresa; o que o operador mexeu no popup continua
-     ganhando. Isso so funciona porque, da v16.34 em diante, o chrome.storage.sync
-     guarda SO o delta — ver a migracao em background.js/onInstalled. */
+     embutido  <  remoto  <  ajuste manual do operador (SÓ se permitirAjusteLocal)
+     Desde a v16.37.3 o ajuste local fica travado por padrão: a máquina segue o padrão da
+     empresa e só "enabled" (ligar/desligar, que já exige senha) continua local. Os ajustes
+     antigos continuam guardados no chrome.storage.sync — se a matriz religar
+     permitirAjusteLocal, eles voltam a valer sem ninguém precisar refazer nada. */
+  const SEMPRE_LOCAL = ['enabled'];
   function efetivo(remoto, deltaLocal) {
     const s = Object.assign({}, PADRAO);
     if (remoto) for (const k of CAMPOS_REMOTOS) if (remoto[k] !== undefined) s[k] = remoto[k];
     if (deltaLocal) {
+      const liberado = s.permitirAjusteLocal === true;
       for (const k of CAMPOS) {
         if (deltaLocal[k] === undefined) continue;
+        if (!liberado && !SEMPRE_LOCAL.includes(k) && k !== 'settingsSchemaVersion') continue;
         const r = validarCampo(k, deltaLocal[k]);
         if (r.ok) s[k] = r.valor;   // delta corrompido tambem cai no padrao
       }

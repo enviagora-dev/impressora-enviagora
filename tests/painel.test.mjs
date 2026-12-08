@@ -24,11 +24,15 @@ test('popup: abas, Menu por padrão e o painel de impressão inteiro dentro da a
   assert.ok(html.includes('<section id="abaMenu">'), 'falta a aba Menu');
   assert.ok(iImp > 0 && fimImp > iImp, 'falta a aba Impressão');
   const impressao = html.slice(iImp, fimImp);
-  for (const id of ['enabled', 'outputWidthMm', 'procurarAtualizacao', 'baixarDiag', 'save']) {
+  for (const id of ['enabled', 'lockEnabled', 'procurarAtualizacao', 'baixarDiag', 'save']) {
     assert.match(impressao, new RegExp(`id="${id}"`), `${id} saiu da aba Impressão`);
   }
   // O aviso de desligada fica fora das abas: quem está no Menu também precisa ver.
   assert.ok(html.indexOf('id="avisoOff"') < html.indexOf('class="abas"'), 'aviso de desligada dentro de uma aba');
+  // v16.37.3: os ajustes da etiqueta saíram do popup — a estação segue só a matriz.
+  for (const id of ['outputWidthMm', 'marginMm', 'printScaling', 'headerText', 'correiosFit', 'reset']) {
+    assert.doesNotMatch(html, new RegExp(`id="${id}"`), `${id} voltou ao popup`);
+  }
   assert.match(html, /<script src="popup\.js"><\/script>\s*<script type="module" src="menu\/menu\.js"><\/script>/);
 });
 

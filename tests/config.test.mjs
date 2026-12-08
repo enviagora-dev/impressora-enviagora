@@ -35,10 +35,14 @@ const PADRAO_v16_33 = {
   addHeaderText: true,
   headerText: 'PEDIDO PROCESSADO E EMBALADO POR ENVIAGORA',
   headerFontSize: 8,
+  headerLogo: true,
+  faixaDpe: true,
   addOperatorName: true,
   operatorNameFontSize: 9,
   batchMode: false,
   correiosFit: true,
+  correiosA4: true,
+  alinharTopo: true,
   correiosScope: 'correios',
   correiosPadMm: 0.5,
   correiosMarginMm: 1,
@@ -66,6 +70,10 @@ test('os padroes unificados batem campo a campo com a v16.33', () => {
    lista existe para que "apareceu um campo novo" seja sempre uma decisao registrada, e
    nunca um efeito colateral que ninguem notou. */
 const NOVOS_DEPOIS_DA_v16_33 = {
+  // v16.37.3 — ajuste local travado: as estacoes seguem so o padrao da empresa. Freio
+  // remoto para voltar ao comportamento antigo sem publicar versao.
+  permitirAjusteLocal: false,
+
   // v16.35.1 — pausa entre o PDF carregar e o print() ser chamado. Sem ela o Chrome as
   // vezes abre o dialogo e devolve "Falha ao imprimir - ocorreu um erro durante a
   // impressao". Ver o comentario "ASSENTAMENTO" em hook.js.
@@ -248,18 +256,26 @@ test('texto com caractere que a Helvetica nao imprime e recusado', () => {
   assert.ok(CFG.validarCampo('headerText', 'EXPEDICAO CONFERIDA - ACAO RAPIDA').ok);
 });
 
-test('PRECEDENCIA: embutido < remoto < ajuste do operador', () => {
+test('PRECEDENCIA v16.37.3: ajuste local travado — a maquina segue o padrao da empresa', () => {
   const remoto = { marginMm: 5, headerText: 'DA MATRIZ' };
-  const delta = { marginMm: 7 };
+  const delta = { marginMm: 7, printScaling: 'none', enabled: false };
   const s = CFG.efetivo(remoto, delta);
+  assert.equal(s.marginMm, 5, 'ajuste do operador NAO pode ganhar da matriz');
+  assert.equal(s.printScaling, CFG.PADRAO.printScaling);
+  assert.equal(s.enabled, false, 'ligar/desligar continua local (protegido por senha)');
+  assert.equal(s.headerText, 'DA MATRIZ');
+  assert.equal(s.safeScale, 100, 'campo sem remoto segue o embutido');
+});
 
-  assert.equal(s.marginMm, 7, 'o ajuste do operador tem que ganhar do remoto');
-  assert.equal(s.headerText, 'DA MATRIZ', 'campo sem ajuste local segue o remoto');
-  assert.equal(s.safeScale, 100, 'campo sem remoto nem ajuste segue o embutido');
+test('PRECEDENCIA com permitirAjusteLocal (freio remoto): embutido < remoto < operador', () => {
+  const remoto = { marginMm: 5, headerText: 'DA MATRIZ', permitirAjusteLocal: true };
+  const s = CFG.efetivo(remoto, { marginMm: 7 });
+  assert.equal(s.marginMm, 7, 'liberado pela matriz, o ajuste do operador volta a ganhar');
+  assert.equal(s.headerText, 'DA MATRIZ');
 });
 
 test('delta corrompido no storage cai no padrao em vez de vazar', () => {
-  const s = CFG.efetivo(null, { safeScale: 9999, marginMm: NaN, outputWidthMm: 120 });
+  const s = CFG.efetivo({ permitirAjusteLocal: true }, { safeScale: 9999, marginMm: NaN, outputWidthMm: 120 });
   assert.equal(s.safeScale, CFG.PADRAO.safeScale);
   assert.equal(s.marginMm, CFG.PADRAO.marginMm);
   assert.equal(s.outputWidthMm, 120, 'o valor bom no meio dos ruins tem que sobreviver');
