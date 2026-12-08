@@ -6,7 +6,8 @@
 #   git push origin main --tags
 #
 # O que acontece aqui, nesta ordem:
-#   1. roda os testes das 12 etiquetas — se falhar, nada e publicado;
+#   1. baixa as etiquetas reais (repositorio privado) e roda os testes — se faltar
+#      etiqueta ou algum teste falhar, nada e publicado;
 #   2. confere que a versao do manifest bate com a tag;
 #   3. empacota e ASSINA o CRX com o secret CRX_PRIVATE_KEY;
 #   4. cria o Release com ZIP, ZIP-webstore e CRX anexados;
@@ -40,9 +41,31 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
+    env:
+      # So 'true'/'false'; o conteudo do secret nao vai para o ambiente do job.
+      TEM_CHAVE_FIXTURES: ${{ secrets.FIXTURES_DEPLOY_KEY != '' }}
 
     steps:
       - uses: actions/checkout@v5
+
+      # As 14 etiquetas reais NAO estao neste repositorio publico (tem dado de cliente).
+      # Moram no PRIVADO enviagora-dev/impressora-enviagora-fixtures, lido com a deploy key
+      # de leitura do secret FIXTURES_DEPLOY_KEY. Ver tests/fixtures/LEIA-ME.txt.
+      - name: Baixar as etiquetas reais (repositorio privado)
+        if: env.TEM_CHAVE_FIXTURES == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: enviagora-dev/impressora-enviagora-fixtures
+          ssh-key: ${{ secrets.FIXTURES_DEPLOY_KEY }}
+          path: _fixtures
+          persist-credentials: false
+
+      - name: Colocar as etiquetas em tests/fixtures/
+        if: env.TEM_CHAVE_FIXTURES == 'true'
+        run: |
+          cp -r _fixtures/amazon _fixtures/correios _fixtures/correios-a4 tests/fixtures/
+          rm -rf _fixtures
+          echo "etiquetas: $(find tests/fixtures -name '*.pdf' | wc -l)"
 
       - uses: actions/setup-node@v5
         with:
@@ -76,6 +99,9 @@ jobs:
 
       - name: Testes (12 etiquetas, nos dois sentidos)
         run: npm test
+        env:
+          # Release sem a rede de seguranca nao sai: faltou etiqueta, o teste para aqui.
+          EXIGIR_FIXTURES: '1'
 
       - name: Validar manifest e defaults.json
         run: npm run validate

@@ -1,6 +1,7 @@
 # Testes em todo push e todo pull request.
 #
-# O que este workflow protege: as 12 etiquetas de tests/fixtures/. Elas sao o unico jeito
+# O que este workflow protege: as 12 etiquetas reais (repositorio privado, copiadas para
+# tests/fixtures/ aqui). Elas sao o unico jeito
 # de saber, ANTES de publicar, se uma mudanca quebrou alguma transportadora. Se ele ficar
 # vermelho, nao publique — leia qual etiqueta quebrou.
 name: CI
@@ -15,8 +16,30 @@ jobs:
   testes:
     name: Testes e validacao
     runs-on: ubuntu-latest
+    env:
+      # So 'true'/'false'; o conteudo do secret nao vai para o ambiente do job.
+      TEM_CHAVE_FIXTURES: ${{ secrets.FIXTURES_DEPLOY_KEY != '' }}
     steps:
       - uses: actions/checkout@v5
+
+      # As 14 etiquetas reais NAO estao neste repositorio publico (tem dado de cliente).
+      # Moram no PRIVADO enviagora-dev/impressora-enviagora-fixtures, lido com a deploy key
+      # de leitura do secret FIXTURES_DEPLOY_KEY. Ver tests/fixtures/LEIA-ME.txt.
+      - name: Baixar as etiquetas reais (repositorio privado)
+        if: env.TEM_CHAVE_FIXTURES == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: enviagora-dev/impressora-enviagora-fixtures
+          ssh-key: ${{ secrets.FIXTURES_DEPLOY_KEY }}
+          path: _fixtures
+          persist-credentials: false
+
+      - name: Colocar as etiquetas em tests/fixtures/
+        if: env.TEM_CHAVE_FIXTURES == 'true'
+        run: |
+          cp -r _fixtures/amazon _fixtures/correios _fixtures/correios-a4 tests/fixtures/
+          rm -rf _fixtures
+          echo "etiquetas: $(find tests/fixtures -name '*.pdf' | wc -l)"
 
       - uses: actions/setup-node@v5
         with:
@@ -27,6 +50,10 @@ jobs:
       # ~60 maquinas, entao a cadeia de terceiros aqui e zero.
       - name: Testes (12 etiquetas, nos dois sentidos)
         run: npm test
+        env:
+          # Push no main e execucao manual: sem etiqueta, vermelho. Pull request de fork nao
+          # recebe secret; ali os testes de etiqueta sao pulados com aviso e o resto roda.
+          EXIGIR_FIXTURES: ${{ github.event_name == 'pull_request' && '0' || '1' }}
 
       - name: Validar manifest e defaults.json
         run: npm run validate

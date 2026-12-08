@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { carregarExtensao, primeiraPagina, FIXTURES } from './ajuda/carregar-extensao.mjs';
+import { carregarExtensao, primeiraPagina, FIXTURES, precisaFixtures } from './ajuda/carregar-extensao.mjs';
 
 const TOLERANCIA_PT = 1;
 const CANTOS = ['left', 'bottom', 'width', 'height'];
@@ -30,7 +30,7 @@ carregarExtensao();
 
 const esperado = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'esperado.json'), 'utf8'));
 
-test('as 12 fixtures de referencia estao todas no repositorio', () => {
+test('as 12 fixtures de referencia estao todas presentes', { skip: precisaFixtures }, () => {
   assert.equal(esperado.casos.length, 12, 'esperado.json deveria descrever 12 etiquetas');
   for (const caso of esperado.casos) {
     assert.ok(fs.existsSync(path.join(FIXTURES, caso.arquivo)), 'faltando: ' + caso.arquivo);
@@ -42,7 +42,7 @@ test('as 12 fixtures de referencia estao todas no repositorio', () => {
   assert.equal(correios.length, 7, 'deveriam ser 7 etiquetas dos Correios');
 });
 
-test('AMAZON — o detector geometrico acha o bloco 4x6 nas 5 variantes', async (t) => {
+test('AMAZON — o detector geometrico acha o bloco 4x6 nas 5 variantes', { skip: precisaFixtures }, async (t) => {
   const casos = esperado.casos.filter((c) => c.esperado !== null);
 
   for (const caso of casos) {
@@ -68,7 +68,7 @@ test('AMAZON — o detector geometrico acha o bloco 4x6 nas 5 variantes', async 
   }
 });
 
-test('CORREIOS — o detector geometrico NAO pode disparar em nenhuma das 7', async (t) => {
+test('CORREIOS — o detector geometrico NAO pode disparar em nenhuma das 7', { skip: precisaFixtures }, async (t) => {
   const casos = esperado.casos.filter((c) => c.esperado === null);
 
   for (const caso of casos) {
@@ -85,7 +85,7 @@ test('CORREIOS — o detector geometrico NAO pode disparar em nenhuma das 7', as
   }
 });
 
-test('a guarda de area continua de pe: bloco ocupando quase a folha inteira devolve null', async () => {
+test('a guarda de area continua de pe: bloco ocupando quase a folha inteira devolve null', { skip: precisaFixtures }, async () => {
   // A fixture 6a70e6adf3afc.pdf tem pagina de 283x425 pt = 100x150 mm, que cai DENTRO da
   // tolerancia de 6% sobre 288x432. Sem a guarda, o "bloco 4x6" achado seria a pagina
   // inteira. Este teste existe para o caso de alguem afrouxar a guarda sem perceber.

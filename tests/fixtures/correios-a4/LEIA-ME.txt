@@ -13,5 +13,6 @@ O que estas fixtures travam (tests/deteccao-a4.test.mjs):
   3. o texto delas identifica Correios sem ambiguidade (codigo AA999999999BR e
      Contrato + SEDEX/PAC), que e o que o motor usa para corrigir o palpite.
 
-Nao ha dado de cliente exposto aqui alem do que ja esta impresso na etiqueta; sao
-etiquetas reais de producao e servem de regressao justamente por isso.
+Os dois PDFs (sedex-bigboom.pdf e pac-rejuv.pdf) sao etiquetas reais de producao, com
+dado de cliente, e por isso ficam no repositorio PRIVADO impressora-enviagora-fixtures,
+nao aqui. Ver ../LEIA-ME.txt.

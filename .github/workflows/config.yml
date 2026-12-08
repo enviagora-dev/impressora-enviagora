@@ -49,6 +49,9 @@ jobs:
       - name: Validar o defaults.json
         run: npm run validate
 
+      # Sem as etiquetas reais aqui, DE PROPOSITO: o caminho de emergencia (kill switch)
+      # nao pode depender de secret nenhum, nem do FIXTURES_DEPLOY_KEY. Os testes que abrem
+      # etiqueta sao pulados; os de configuracao, que sao os que importam aqui, rodam.
       - name: Testes
         run: npm test
 
