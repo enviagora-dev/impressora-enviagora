@@ -376,7 +376,7 @@ refatorar a lógica de impressão. Cada uma precisa de uma decisão explícita.
    senha em 60 máquinas era mais um passo manual no rollout, e senha diferente em cada
    uma vira chamado de suporte quando ninguém lembra qual é.
 
-   **v16.37.6:** até a v16.37.5 a senha ficava escrita no código deste repositório público
+   **v16.37.7:** até a v16.37.6 a senha ficava escrita no código deste repositório público
    (e era o nome dele). Agora o código guarda só o hash PBKDF2-SHA256 com sal (`SENHA_HASH`
    em `background.js`); a senha fica com a supervisão e no cofre da empresa. Trocar:
    `node scripts/hash-senha.mjs` (lê a senha do teclado, não da linha de comando) gera o

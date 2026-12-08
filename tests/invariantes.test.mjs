@@ -243,7 +243,7 @@ test('a senha e unica e nao ha mais como troca-la pelo popup', () => {
   const popupJs = lerSrc('popup.js');
   const popupHtml = lerSrc('popup.html');
 
-  // v16.37.6: a senha saiu do codigo. So o hash PBKDF2 fica aqui, e a senha antiga (que
+  // v16.37.7: a senha saiu do codigo. So o hash PBKDF2 fica aqui, e a senha antiga (que
   // era o nome do repositorio) nao pode voltar em lugar nenhum.
   assert.doesNotMatch(bg, /SENHA_PADRAO/, 'a senha em texto puro voltou para o background.js');
   assert.match(bg, /const SENHA_HASH = Object\.freeze\(\{\s*iteracoes: (\d+),\s*sal: '[0-9a-f]{32}',\s*hash: '[0-9a-f]{64}'/,
