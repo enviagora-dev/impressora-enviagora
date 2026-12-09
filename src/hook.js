@@ -13,10 +13,10 @@
 //  ele espera o ajuste, troca o PDF no iframe, e só então imprime. Se o ajuste demorar
 //  demais, imprime o original — melhor cru do que não sair.
 (function () {
-  // v16.37.8: so roda nos sites da operacao (WMS, cockpit, marketplaces e transportadoras) e em
+  // v16.37.8: so roda nos sites da Enviagora (WMS Stokki, cockpit), da Amazon (inclusive o S3 das etiquetas) e em
   // arquivos locais. Antes rodava em TODO site e travava paginas como o claude.ai no Chrome do
   // escritorio. Iframes de PDF (blob:/about:blank) herdam a origem do WMS e continuam cobertos.
-  const SITES_DA_OPERACAO = /stokki|enviagora|wms|cockpit|packaging|expedicao|mercadolivre|mercadolibre|shopee|sellercentral|amazon|magazineluiza|magalu|tiktok|mandae|correios|jtexpress|jet\.com|imile|bling|tiny|olist/i;
+  const SITES_DA_OPERACAO = /enviagora|stokki|amazon/i;
   function sitePermitido() {
     try {
       if (location.protocol === 'file:') return true;
