@@ -7,6 +7,20 @@
 //     O motor (que precisa de canvas) é injetado pelo background como content script —
 //     não usamos mais iframe, porque o Stokki bloqueia iframe da extensão.
 (function () {
+  // v16.37.8: so roda nos sites da operacao (WMS, cockpit, marketplaces e transportadoras) e em
+  // arquivos locais. Antes rodava em TODO site e travava paginas como o claude.ai no Chrome do
+  // escritorio. Iframes de PDF (blob:/about:blank) herdam a origem do WMS e continuam cobertos.
+  const SITES_DA_OPERACAO = /stokki|enviagora|wms|cockpit|packaging|expedicao|mercadolivre|mercadolibre|shopee|sellercentral|amazon|magazineluiza|magalu|tiktok|mandae|correios|jtexpress|jet\.com|imile|bling|tiny|olist/i;
+  function sitePermitido() {
+    try {
+      if (location.protocol === 'file:') return true;
+      if (SITES_DA_OPERACAO.test(location.hostname) || SITES_DA_OPERACAO.test(location.origin || '')) return true;
+      const anc = location.ancestorOrigins;
+      if (anc) for (let i = 0; i < anc.length; i++) if (SITES_DA_OPERACAO.test(anc[i])) return true;
+      return false;
+    } catch (e) { return true; }
+  }
+  if (!sitePermitido()) return;
   if (window.__zebraPonte) return;
   window.__zebraPonte = true;
 
