@@ -27,12 +27,29 @@
   const url = window.location.href;
   const isBlobPdf = url.startsWith('blob:');
 
+  // Nome do operador logado no WMS. O Stokki mudou o menu do usuario em dez/2026
+  // (antes: span.d-none.d-md-inline.ml-2); mantemos os dois para nao quebrar de novo.
+  const SELETORES_OPERADOR = [
+    '.stk-usermenu__name',
+    '.stk-usermenu__account',
+    'span.d-none.d-md-inline.ml-2'
+  ];
+  function nomeNoDoc(doc) {
+    for (const sel of SELETORES_OPERADOR) {
+      const el = doc.querySelector(sel);
+      const t = el && el.textContent.trim();
+      if (t) return t;
+    }
+    return null;
+  }
+
   function operadorAtual() {
     try {
       const doc = (window.top && window.top.document) || document;
-      const span = doc.querySelector('span.d-none.d-md-inline.ml-2');
-      if (span && span.textContent.trim()) return span.textContent.trim();
+      const n = nomeNoDoc(doc);
+      if (n) return n;
     } catch (e) {}
+    try { return nomeNoDoc(document); } catch (e) {}
     return null;
   }
 
@@ -190,11 +207,22 @@
   }
 
   // ── 2) página do WMS: memoriza o operador e atende o hook ────────────────
-  try {
-    const span = document.querySelector('span.d-none.d-md-inline.ml-2');
-    const nome = span && span.textContent.trim();
-    if (nome) chrome.runtime.sendMessage({ action: 'saveOperator', operatorName: nome });
-  } catch (e) {}
+  // O menu do usuario e montado depois do carregamento: tenta ate achar o nome
+  // e torna a gravar se trocar o operador logado.
+  (function memorizarOperador() {
+    let ultimo = null, tentativas = 0;
+    function tentar() {
+      try {
+        const nome = nomeNoDoc(document);
+        if (nome && nome !== ultimo) {
+          ultimo = nome;
+          chrome.runtime.sendMessage({ action: 'saveOperator', operatorName: nome });
+        }
+      } catch (e) {}
+    }
+    tentar();
+    const t = setInterval(() => { tentar(); if (++tentativas >= 20) clearInterval(t); }, 1500);
+  })();
 
   // Ponte da caixa-preta: o hook.js roda no MUNDO MAIN e nao alcanca chrome.storage.
   // Ele manda os eventos por postMessage e nos repassamos ao background, que grava.
