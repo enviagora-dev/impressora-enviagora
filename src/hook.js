@@ -177,19 +177,82 @@
    * documento. O motor.js já serializava o processamento; faltava serializar a impressão. */
   let fila = Promise.resolve();
 
+  /* v16.37.10 — QUAL ETIQUETA O WMS PEDIU. Guardamos o src que o WMS colocou em cada
+   * iframe no instante em que ele coloca (setter de src e setAttribute). O print() do WMS
+   * vem ~300 ms depois, e nesse meio a fila pode ter trocado o src para a etiqueta do
+   * pedido anterior; ler iframe.src na hora do print() pegaria a etiqueta errada. */
+  const srcDoWms = new WeakMap();
+  let nossaTroca = false;
+  try {
+    const descSrc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
+    if (descSrc && descSrc.set && descSrc.get) {
+      Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
+        configurable: true, enumerable: descSrc.enumerable,
+        get() { return descSrc.get.call(this); },
+        set(v) { if (!nossaTroca) { try { srcDoWms.set(this, String(v)); } catch (e) {} } descSrc.set.call(this, v); }
+      });
+    }
+    if (typeof Element !== 'undefined' && Element.prototype.setAttribute) {
+      const origSet = Element.prototype.setAttribute;
+      Element.prototype.setAttribute = function (nome, valor) {
+        try {
+          if (!nossaTroca && this instanceof HTMLIFrameElement && String(nome).toLowerCase() === 'src') srcDoWms.set(this, String(valor));
+        } catch (e) {}
+        return origSet.call(this, nome, valor);
+      };
+    }
+  } catch (e) { /* nunca quebra a pagina */ }
+  /* Iframe so da extensao, com o mesmo estilo do iframe do WMS (para o visualizador de PDF
+   * se comportar igual), que some 60 s depois de imprimir. So e usado quando o WMS troca
+   * o iframe dele no meio de uma impressao. */
+  async function abrirQuadroProprio(url, modelo) {
+    try {
+      const f = document.createElement('iframe');
+      try { f.style.cssText = modelo.style ? modelo.style.cssText : ''; } catch (e) {}
+      if (!f.style || !f.style.cssText) { try { f.style.cssText = 'position:fixed;left:-10000px;top:0;width:10px;height:10px;border:0'; } catch (e) {} }
+      await new Promise((resolve) => {
+        let feito = false;
+        const ok = () => { if (!feito) { feito = true; resolve(); } };
+        f.addEventListener('load', ok, { once: true });
+        setTimeout(ok, 4000);
+        trocarSrc(f, url);
+        (document.body || document.documentElement).appendChild(f);
+      });
+      await dormir(assentamentoMs);
+      setTimeout(() => { try { f.remove(); } catch (e) {} }, 60000);
+      return descCW.get.call(f);
+    } catch (e) {
+      logar('print-quadro-proprio-erro', { erro: e && e.message });
+      return null;
+    }
+  }
+  function trocarSrc(iframe, url) { nossaTroca = true; try { iframe.src = url; } finally { nossaTroca = false; } }
+
+  /* v16.37.10 — CADA PEDIDO LEVA A PROPRIA ETIQUETA.
+   *
+   * O bug: a fila guardava so o iframe, e o imprimirAgora lia iframe.src na HORA DE
+   * IMPRIMIR. Quando o WMS reaproveita o mesmo iframe e o operador bipa o proximo pedido
+   * antes de a etiqueta anterior terminar de ajustar, o src ja e do pedido seguinte:
+   * o pedido A imprimia a etiqueta de B, e o pedido B (sem ajuste proprio, dentro da
+   * janela de eco) era descartado — ou imprimia B de novo. Resultado em producao:
+   * etiqueta duplicada e pedido embalado sem etiqueta. Reproduzido no simulador
+   * (tests/fila-impressao.test.mjs): bipando a cada 2 s, 11 de 40 pedidos sem etiqueta.
+   *
+   * Agora o src (e o ajuste dele) e capturado no instante do print() do WMS. */
   function imprimirAjustado(iframe, janelaOriginal) {
-    fila = fila.then(() => imprimirAgora(iframe, janelaOriginal)).catch((e) => {
+    const srcNoPedido = srcDoWms.get(iframe) || String(iframe.src || '');
+    const regNoPedido = pendentes.get(srcNoPedido) || null;
+    fila = fila.then(() => imprimirAgora(iframe, janelaOriginal, srcNoPedido, regNoPedido)).catch((e) => {
       console.warn('[Enviagora] impressão falhou:', e && e.message);
       logar('print-erro', { erro: e && e.message });
     });
     return fila;
   }
 
-  async function imprimirAgora(iframe, janelaOriginal) {
+  async function imprimirAgora(iframe, janelaOriginal, srcNoPedido, regNoPedido) {
     let alvo = janelaOriginal;
     try {
-      const src = String(iframe.src || '');
-      const reg = pendentes.get(src);
+      const reg = regNoPedido;
       const desdeUltimoPrint = Date.now() - ultimoPrint;
       logar('print-pedido', { temAjuste: Boolean(reg), desdeUltimoPrint });
 
@@ -208,37 +271,52 @@
         const nova = await reg.promessa;           // espera o ajuste (teto de 8s)
         logar('print-ajuste', { ms: Date.now() - tAjuste, ok: Boolean(nova) });
         if (nova) {
-          const tLoad = Date.now();
-          const comoTerminou = await new Promise((resolve) => {
-            let feito = false;
-            const ok = (motivo) => { if (!feito) { feito = true; resolve(motivo); } };
-            iframe.addEventListener('load', () => ok('load'), { once: true });
-            setTimeout(() => ok('timeout'), 4000);
-            iframe.src = nova;                     // troca o PDF NO MESMO IFRAME
-          });
-          // 'timeout' aqui significa que o PDF nao terminou de carregar em 4 s. E o caso
-          // em que o print() tem mais chance de falhar — vale saber com que frequencia
-          // acontece nas maquinas de verdade.
-          logar('print-carregou', { ms: Date.now() - tLoad, via: comoTerminou });
-
-          // Deixa o visualizador de PDF terminar de subir antes de mandar imprimir.
-          await dormir(assentamentoMs);
+          // Poe a etiqueta DESTE pedido no iframe e so imprime se ela continuar la depois
+          // do assentamento. Se o WMS trocar o src no meio (proximo pedido chegando),
+          // recoloca a nossa e espera de novo — ate 3 vezes.
+          let quadroProprio = null;
+          for (let tentativa = 1; tentativa <= 2; tentativa++) {
+            const tLoad = Date.now();
+            const comoTerminou = await new Promise((resolve) => {
+              let feito = false;
+              const ok = (motivo) => { if (!feito) { feito = true; resolve(motivo); } };
+              iframe.addEventListener('load', () => ok('load'), { once: true });
+              setTimeout(() => ok('timeout'), 4000);
+              trocarSrc(iframe, nova);             // troca o PDF NO MESMO IFRAME
+            });
+            // 'timeout' aqui significa que o PDF nao terminou de carregar em 4 s.
+            logar('print-carregou', { ms: Date.now() - tLoad, via: comoTerminou, tentativa });
+            // Deixa o visualizador de PDF terminar de subir antes de mandar imprimir.
+            await dormir(assentamentoMs);
+            if (!iframe.isConnected || String(iframe.src || '') === nova) break;
+            logar('print-src-trocado', { tentativa });
+            if (tentativa === 2) {
+              // O WMS continua trocando o iframe dele (pedidos chegando em sequencia):
+              // imprime a etiqueta DESTE pedido num iframe so nosso, que ninguem mexe.
+              quadroProprio = await abrirQuadroProprio(nova, iframe);
+            }
+          }
 
           // O site pode ter mexido no iframe enquanto esperávamos. Imprimir um iframe
           // que saiu da página, ou que já aponta para outra coisa, é a mesma tela de
           // "Falha ao imprimir" — só que aí a culpa não é do assentamento.
-          if (!iframe.isConnected) {
+          if (quadroProprio) {
+            alvo = quadroProprio;
+            logar('print-quadro-proprio', {});
+          } else if (!iframe.isConnected) {
             console.warn('[Enviagora] o iframe saiu da página antes de imprimir — desistindo.');
             logar('print-iframe-sumiu', {});
             return;
           }
-          if (String(iframe.src || '') !== nova) {
-            console.warn('[Enviagora] o site trocou o PDF do iframe no meio do caminho — ' +
-                         'imprimindo o que está lá agora.');
-            logar('print-src-trocado', {});
+          if (!quadroProprio && String(iframe.src || '') !== nova) {
+            // Nunca imprime a etiqueta de outro pedido no lugar desta.
+            console.warn('[Enviagora] o PDF do iframe foi trocado e nao deu para usar um proprio — ' +
+                         'nao imprimo a etiqueta errada.');
+            logar('print-desistiu-src', {});
+            return;
           }
 
-          try { alvo = descCW.get.call(iframe); } catch (e) {}
+          if (!quadroProprio) { try { alvo = descCW.get.call(iframe); } catch (e) {} }
           if (!alvo) {
             console.warn('[Enviagora] iframe sem janela após a troca — desistindo.');
             return;
