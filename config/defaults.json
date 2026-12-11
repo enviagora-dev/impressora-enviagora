@@ -3,7 +3,7 @@
   "_como_mexer": "1) edite o valor; 2) suba configVersion em 1; 3) commit na main. O GitHub Actions valida as faixas e publica no Pages. Valor fora da faixa NAO derruba o arquivo inteiro: aquele campo e recusado e a maquina segue com o padrao embutido, com o motivo aparecendo no item 9 do popup.",
   "_faixas": "As faixas validas estao em src/config-padrao.js (ESQUEMA) e sao testadas em tests/config.test.mjs. Campo que nao existe no ESQUEMA e ignorado.",
 
-  "configVersion": 5,
+  "configVersion": 6,
   "minSchemaVersion": 1634,
 
   "_killSwitch": "FREIO DE EMERGENCIA. Ligue (true) quando um ajuste quebrar a operacao: a extensao para de interceptar e o PDF original imprime como antes dela existir. As maquinas pegam em ate 1 hora, ou na hora se o operador abrir o popup e clicar em 'Buscar configuracao agora'. A tarja ambar no topo do WMS avisa que a pausa e central, para ninguem sair mexendo na maquina.",
@@ -49,7 +49,7 @@
     "bloquearEcoDePrint": true,
 
     "_filaPorPedido": "CHAVE DE DESLIGAR da v16.37.10. true = cada pedido imprime a propria etiqueta, mesmo com o operador bipando o proximo antes da anterior terminar (corrige etiqueta trocada, duplicada ou faltando). Se aparecer qualquer problema de impressao depois da v16.37.10, ponha false e suba a configVersion: em ate 1 hora a fila volta exatamente ao comportamento da v16.37.9, sem publicar versao. Este campo vale SO pelo arquivo central (ajuste de maquina nao segura).",
-    "filaPorPedido": true,
+    "filaPorPedido": false,
 
     "addHeaderText": true,
     "headerText": "PEDIDO PROCESSADO E EMBALADO POR ENVIAGORA",
