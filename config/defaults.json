@@ -48,7 +48,7 @@
     "_bloquearEcoDePrint": "Ignora um segundo print() que chega em menos de 1,5 s do anterior SEM ajuste proprio. O diagnostico de producao mostrou esse eco chegando 15 ms depois e caindo em cima do preview recem-aberto - e assim que aparece o 'Falha ao imprimir'. Se alguma etiqueta legitima parar de sair, ponha false e suba a configVersion.",
     "bloquearEcoDePrint": true,
 
-    "_filaPorPedido": "CHAVE DE DESLIGAR da v16.37.10. true = cada pedido imprime a propria etiqueta, mesmo com o operador bipando o proximo antes da anterior terminar (corrige etiqueta trocada, duplicada ou faltando). Se aparecer qualquer problema de impressao depois da v16.37.10, ponha false e suba a configVersion: em ate 1 hora a fila volta exatamente ao comportamento da v16.37.9, sem publicar versao. Este campo vale SO pelo arquivo central (ajuste de maquina nao segura).",
+    "_filaPorPedido": "Fila por pedido (v16.37.10/11): cada pedido imprime a propria etiqueta mesmo bipando rapido. DESLIGADA (false) depois do Falha ao imprimir de 11/12 na v16.37.10. Para testar numa estacao so, use o botao Testar nova versao da impressao no popup dela. So ponha true aqui depois do teste aprovado nas estacoes, e suba a configVersion.",
     "filaPorPedido": false,
 
     "addHeaderText": true,

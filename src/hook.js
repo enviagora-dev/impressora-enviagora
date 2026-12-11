@@ -115,7 +115,7 @@
   let afterprintSintetico = true;
   let bloquearPrintDaTela = true;
   let bloquearEcoDePrint = true;
-  let filaPorPedido = true;   // v16.37.10 — chave de desligar no config remoto
+  let filaPorPedido = false;  // v16.37.11 — desligado ate o content.js mandar ligar
 
   window.addEventListener('message', (ev) => {
     const d = ev.data;
@@ -170,6 +170,7 @@
    * exemplo — cria o proprio blob, chega com temAjuste true e passa batido por aqui. */
   let ultimoPrint = 0;
   const JANELA_ECO_PRINT_MS = 1500;
+  const INTERVALO_MIN_PRINT_MS = 1000;
 
   /* FILA — uma impressão por vez.
    *
@@ -244,7 +245,25 @@
   function imprimirAjustado(iframe, janelaOriginal) {
     const srcNoPedido = srcDoWms.get(iframe) || String(iframe.src || '');
     const regNoPedido = pendentes.get(srcNoPedido) || null;
-    fila = fila.then(() => imprimirAgora(iframe, janelaOriginal, srcNoPedido, regNoPedido)).catch((e) => {
+    /* v16.37.11 — ECO DO WMS COM A FILA POR PEDIDO LIGADA. O WMS chama print() uma
+     * segunda vez logo depois da primeira, sem trocar o PDF. Na v16.37.10 esse segundo
+     * print() achava o MESMO ajuste e imprimia de novo, em cima do preview aberto:
+     * "Falha ao imprimir" na estacao. Agora o mesmo ajuste so entra na fila uma vez;
+     * pedir de novo enquanto ele espera, ou ate 1,5 s depois de impresso, e eco. */
+    if (filaPorPedido && regNoPedido) {
+      const esperando = regNoPedido.naFila === true;
+      const recente = regNoPedido.impressoEm && (Date.now() - regNoPedido.impressoEm) < JANELA_ECO_PRINT_MS;
+      if (bloquearEcoDePrint && (esperando || recente)) {
+        logar('print-eco-bloqueado', { mesmoPedido: true, esperando: Boolean(esperando) });
+        return fila;
+      }
+      regNoPedido.naFila = true;
+    }
+    fila = fila.then(() => imprimirAgora(iframe, janelaOriginal, srcNoPedido, regNoPedido))
+      // Saia como sair (impresso, desistiu, erro), o pedido deixa de estar "na fila".
+      .then(() => { if (regNoPedido) regNoPedido.naFila = false; },
+            (e) => { if (regNoPedido) regNoPedido.naFila = false; throw e; })
+      .catch((e) => {
       console.warn('[Enviagora] impressão falhou:', e && e.message);
       logar('print-erro', { erro: e && e.message });
     });
@@ -253,6 +272,7 @@
 
   async function imprimirAgora(iframe, janelaOriginal, srcNoPedido, regNoPedido) {
     let alvo = janelaOriginal;
+    let alvoProprio = false;
     try {
       // Chave desligada: volta a ler o iframe na hora de imprimir, como na v16.37.9.
       const reg = filaPorPedido ? regNoPedido : pendentes.get(String(iframe.src || ''));
@@ -305,7 +325,7 @@
           // que saiu da página, ou que já aponta para outra coisa, é a mesma tela de
           // "Falha ao imprimir" — só que aí a culpa não é do assentamento.
           if (quadroProprio) {
-            alvo = quadroProprio;
+            alvo = quadroProprio; alvoProprio = true;
             logar('print-quadro-proprio', {});
           } else if (!iframe.isConnected) {
             console.warn('[Enviagora] o iframe saiu da página antes de imprimir — desistindo.');
@@ -343,10 +363,29 @@
     let focoAnterior = null;
     try { focoAnterior = document.activeElement; } catch (e) {}
 
+    // v16.37.11: com a fila por pedido, etiquetas acumuladas saem em sequencia no mesmo
+    // iframe. Garante 1 s entre uma impressao e a proxima, para o Chrome nao abrir dois
+    // previews em cima um do outro ("Falha ao imprimir"). So espera quando ha fila.
+    if (filaPorPedido && ultimoPrint) {
+      const falta = INTERVALO_MIN_PRINT_MS - (Date.now() - ultimoPrint);
+      if (falta > 0) {
+        logar('print-espacado', { ms: falta });
+        await dormir(falta);
+        // Durante a espera o WMS pode ter posto o proximo pedido no iframe: confere de novo
+        // e, se trocou, imprime ESTA etiqueta num iframe so da extensao.
+        const nova = regNoPedido && regNoPedido.novaUrl;
+        if (nova && !alvoProprio && String(iframe.src || '') !== nova) {
+          const q = await abrirQuadroProprio(nova, iframe);
+          if (q) { alvo = q; logar('print-quadro-proprio', { depoisDaEspera: true }); }
+          else { logar('print-desistiu-src', { depoisDaEspera: true }); return; }
+        }
+      }
+    }
     try { alvo.focus(); } catch (e) {}
     const tPrint = Date.now();
     try {
       alvo.print();
+      try { if (filaPorPedido && regNoPedido) { regNoPedido.naFila = false; regNoPedido.impressoEm = Date.now(); } } catch (e) {}
       // NAO tire conclusao do 'ms' aqui. Eu supunha que print() so retornasse quando o
       // dialogo fechasse, e que um retorno instantaneo denunciasse falha. O diagnostico
       // de producao derrubou isso: impressoes que deram certo registraram ms=0, 1 e 2.

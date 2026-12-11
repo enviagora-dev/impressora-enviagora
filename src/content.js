@@ -246,7 +246,7 @@
   // configuração, para um ajuste remoto valer sem recarregar a página.
   function avisarHook() {
     try {
-      chrome.storage.local.get({ configRemoto: null }, (loc) => {
+      chrome.storage.local.get({ configRemoto: null, testeFilaLocal: false }, (loc) => {
         chrome.storage.sync.get(null, (sync) => {
           const remoto = (loc && loc.configRemoto && loc.configRemoto.campos) || {};
           const escolher = (campo, padrao) =>
@@ -259,7 +259,9 @@
             afterprintSintetico: escolher('afterprintSintetico', true) !== false,
             bloquearPrintDaTela: escolher('bloquearPrintDaTela', true) !== false,
             bloquearEcoDePrint: escolher('bloquearEcoDePrint', true) !== false,
-            filaPorPedido: remoto.filaPorPedido !== false
+            // v16.37.11: padrao DESLIGADO. Liga pelo arquivo central (true) ou pelo botao
+            // 'Testar nova versao' do popup, que vale so nesta estacao.
+            filaPorPedido: remoto.filaPorPedido === true || (loc && loc.testeFilaLocal === true)
           }, '*');
         });
       });
@@ -269,7 +271,7 @@
   try {
     chrome.storage.onChanged.addListener((m, area) => {
       const tocou = ['printSettleMs', 'afterprintSintetico', 'bloquearPrintDaTela', 'bloquearEcoDePrint'];
-      if ((area === 'local' && m.configRemoto) ||
+      if ((area === 'local' && (m.configRemoto || m.testeFilaLocal)) ||
           (area === 'sync' && tocou.some((k) => m[k]))) avisarHook();
     });
   } catch (e) {}

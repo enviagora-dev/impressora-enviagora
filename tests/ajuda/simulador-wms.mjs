@@ -1,4 +1,4 @@
-/* Simulador do WMS + content.js em volta do hook.js REAL (v16.37.10).
+/* Simulador do WMS + content.js em volta do hook.js REAL (v16.37.10, eco do WMS na v16.37.11).
  * O WMS reaproveita o mesmo iframe: cria o blob do PDF, poe no iframe e chama print()
  * ~300 ms depois. O content.js responde o ajuste em 300-2500 ms. Conta quantas
  * etiquetas de cada pedido sairam: 0 = pedido sem etiqueta, 2+ = duplicada. */
@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const HOOK_PADRAO = path.join(import.meta.dirname, '..', '..', 'src', 'hook.js');
 
-export async function rodar({ config = null, hook = HOOK_PADRAO, n = 30, intervalo = 1500, atrasoPrintWms = 300, ajusteMs = [300, 2500], iframeNovo = false, seed = 1 }) {
+export async function rodar({ eco = true, config = null, hook = HOOK_PADRAO, n = 30, intervalo = 1500, atrasoPrintWms = 300, ajusteMs = [300, 2500], iframeNovo = false, seed = 1 }) {
   let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const listeners = [];
   const g = globalThis;
@@ -21,13 +21,23 @@ export async function rodar({ config = null, hook = HOOK_PADRAO, n = 30, interva
   win.top = win;
   const conteudo = new Map(); let seq = 0;
   const URLx = { createObjectURL: (b) => { const u = 'blob:https://enviagora.stokki.com.br/' + (++seq); conteudo.set(u, b); return u; } };
-  class Frame { constructor() { this._src = ''; this.isConnected = true; this.style = { cssText: 'display:none' }; this.remove = () => {}; this.l = []; this.janela = { focus() {}, print: () => impressos.push(this._src) }; }
+  class Frame { constructor() { this._src = ''; this.isConnected = true; this.style = { cssText: 'display:none' }; this.remove = () => {}; this.l = []; this.ultimoPrint = 0; this.ultimoEco = 0;
+      this.janela = { focus() {}, print: () => {
+        const t = Date.now();
+        // Dois previews em cima um do outro no mesmo iframe = "Falha ao imprimir" no Chrome.
+        if (t - this.ultimoPrint < 1000) falhas++;
+        this.ultimoPrint = t;
+        impressos.push(this._src);
+        // O WMS real chama print() de novo ~15 ms depois (o eco visto no diagnostico).
+        if (eco && t - this.ultimoEco > 200) { this.ultimoEco = t; setTimeout(() => this.contentWindow.print(), 15); }
+      } }; }
     get src() { return this._src; }
     set src(v) { this._src = v; setTimeout(() => { const ls = this.l.filter(x => x[0] === 'load'); this.l = this.l.filter(x => x[0] !== 'load'); ls.forEach(x => x[1]()); }, 30); }
     addEventListener(t, f) { this.l.push([t, f]); } }
   Object.defineProperty(Frame.prototype, 'contentWindow', { configurable: true, get() { return this.janela; } });
-  const impressos = [];
+  const impressos = []; let falhas = 0; const logs = []; const t0 = Date.now();
   const ctx = { window: win, location: win.location, URL: URLx, HTMLIFrameElement: Frame, document: { activeElement: null, createElement: () => new Frame(), body: { appendChild() {} }, documentElement: { appendChild() {} } }, Blob, setTimeout, clearTimeout, console: { log() {}, warn() {}, error() {} }, Promise, Proxy, Object, String, Number, Boolean, Date, Math, Uint8Array, Map, Error, Event: class { constructor(t) { this.type = t; } }, btoa, atob };
+  win.addEventListener('message', (ev) => { const d = ev.data; if (d && d.__enviagora === 'log') logs.push((Date.now() - t0) + ' ' + d.tipo + ' ' + JSON.stringify(d.dados)); });
   // content.js simulado: responde 'processar' depois de ajusteMs com o PDF ajustado (marca AJ-)
   win.addEventListener('message', (ev) => {
     const d = ev.data; if (!d || d.__enviagora !== 'processar') return;
@@ -52,5 +62,5 @@ export async function rodar({ config = null, hook = HOOK_PADRAO, n = 30, interva
   const cont = {}; saiu.forEach(x => { const k = x.replace('AJ-', ''); cont[k] = (cont[k] || 0) + 1; });
   const faltou = [], duplo = [];
   for (let i = 1; i <= n; i++) { const c = cont['P' + i] || 0; if (c === 0) faltou.push(i); if (c > 1) duplo.push(i); }
-  return { impressos: saiu.length, faltou, duplo, ordem: saiu.join(' ') };
+  return { impressos: saiu.length, faltou, duplo, falhas, logs, ordem: saiu.join(' ') };
 }
