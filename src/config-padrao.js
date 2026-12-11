@@ -62,7 +62,7 @@
     bloquearEcoDePrint: true,
     // v16.37.10: cada pedido imprime a propria etiqueta (ver hook.js). CHAVE DE DESLIGAR:
     // false no config remoto volta a fila ao comportamento da v16.37.9 em ate 1 hora.
-    filaPorPedido: true,
+    filaPorPedido: false,
 
     /* v16.36.5 — dois freios de trabalho REPETIDO, achados no diagnostico de producao.
      * Cada etiqueta do WMS entrava TRES vezes no cropPdf: duas com o PDF original (o

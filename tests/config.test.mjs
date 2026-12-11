@@ -91,7 +91,7 @@ const NOVOS_DEPOIS_DA_v16_33 = {
   bloquearEcoDePrint: true,
 
   // v16.37.10 — chave de desligar da fila por pedido (cada pedido imprime a propria etiqueta).
-  filaPorPedido: true,
+  filaPorPedido: false,
 
   // v16.36.5 — o diagnostico mostrou TRES cropPdf por etiqueta: duas vezes o original
   // (hook.js e content.js pedem por caminhos diferentes) e uma vez a nossa propria saida.

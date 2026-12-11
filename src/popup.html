@@ -149,6 +149,14 @@
     <button id="procurarAtualizacao" class="btn-mini btn-dark" style="width:100%">Procurar atualização agora</button>
     <div class="hint">A extensão se atualiza sozinha, mas o Chrome só olha de tempos em tempos. Este botão pede para ele olhar agora. Depois de achar, a troca acontece quando não houver etiqueta sendo processada.</div>
     <hr style="border:0;border-top:1px solid #e5e7eb;margin:14px 0">
+    <!-- v16.37.11: teste da fila por pedido SO nesta estacao -->
+    <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+      <input id="testeFilaLocal" type="checkbox" style="margin-top:2px">
+      <span><b>Testar nova versão da impressão</b> (só nesta estação)<br>
+      <span class="hint" style="margin:0">Cada pedido imprime a própria etiqueta, mesmo bipando rápido. Se der qualquer erro, é só desmarcar: volta na hora.</span></span>
+    </label>
+    <div id="testeFilaEstado" class="hint"></div>
+    <hr style="border:0;border-top:1px solid #e5e7eb;margin:14px 0">
     <div id="configEstado" class="hint">Consultando…</div>
     <button id="buscarConfig" class="btn-mini btn-dark" style="width:100%">Buscar configuração agora</button>
     <div id="listaAjustes" class="hint"></div>

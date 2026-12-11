@@ -168,6 +168,22 @@ document.getElementById('procurarAtualizacao').addEventListener('click', async (
   }
 });
 
+// ── v16.37.11: teste da nova fila de impressao SO nesta estacao ─────────────
+const elTesteFila = document.getElementById('testeFilaLocal');
+const elTesteFilaEstado = document.getElementById('testeFilaEstado');
+function mostrarTesteFila(ligado) {
+  elTesteFila.checked = ligado;
+  elTesteFilaEstado.innerHTML = ligado
+    ? '<b style="color:#15803d">TESTE LIGADO nesta estação.</b> Vale já para a próxima etiqueta.'
+    : 'Desligado: esta estação imprime como sempre.';
+}
+chrome.storage.local.get({ testeFilaLocal: false }, (r) => mostrarTesteFila(r.testeFilaLocal === true));
+elTesteFila.addEventListener('change', () => {
+  const ligado = elTesteFila.checked;
+  chrome.storage.local.set({ testeFilaLocal: ligado }, () => mostrarTesteFila(ligado));
+  try { EnviagoraDiag.registrar('teste-fila-local', { ligado }); } catch (e) {}
+});
+
 document.getElementById('buscarConfig').addEventListener('click', async () => {
   elConfigEstado.textContent = 'Buscando…';
   const r = await CFG.atualizarRemoto();
