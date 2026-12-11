@@ -246,7 +246,7 @@
   // configuração, para um ajuste remoto valer sem recarregar a página.
   function avisarHook() {
     try {
-      chrome.storage.local.get({ configRemoto: null, testeFilaLocal: false }, (loc) => {
+      chrome.storage.local.get({ configRemoto: null, filaLocal: true }, (loc) => {
         chrome.storage.sync.get(null, (sync) => {
           const remoto = (loc && loc.configRemoto && loc.configRemoto.campos) || {};
           const escolher = (campo, padrao) =>
@@ -259,9 +259,10 @@
             afterprintSintetico: escolher('afterprintSintetico', true) !== false,
             bloquearPrintDaTela: escolher('bloquearPrintDaTela', true) !== false,
             bloquearEcoDePrint: escolher('bloquearEcoDePrint', true) !== false,
-            // v16.37.11: padrao DESLIGADO. Liga pelo arquivo central (true) ou pelo botao
-            // 'Testar nova versao' do popup, que vale so nesta estacao.
-            filaPorPedido: remoto.filaPorPedido === true || (loc && loc.testeFilaLocal === true)
+            // v16.37.12: fila por pedido LIGADA. Chave nova (filaPorPedidoV2) para a v16.37.10,
+            // que tem o bug do eco e le 'filaPorPedido', continuar desligada. Desliga em todas:
+            // filaPorPedidoV2=false no arquivo central. Desliga so nesta estacao: botao do popup.
+            filaPorPedido: remoto.filaPorPedidoV2 !== false && !(loc && loc.filaLocal === false)
           }, '*');
         });
       });
@@ -271,7 +272,7 @@
   try {
     chrome.storage.onChanged.addListener((m, area) => {
       const tocou = ['printSettleMs', 'afterprintSintetico', 'bloquearPrintDaTela', 'bloquearEcoDePrint'];
-      if ((area === 'local' && (m.configRemoto || m.testeFilaLocal)) ||
+      if ((area === 'local' && (m.configRemoto || m.filaLocal)) ||
           (area === 'sync' && tocou.some((k) => m[k]))) avisarHook();
     });
   } catch (e) {}

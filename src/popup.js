@@ -174,13 +174,13 @@ const elTesteFilaEstado = document.getElementById('testeFilaEstado');
 function mostrarTesteFila(ligado) {
   elTesteFila.checked = ligado;
   elTesteFilaEstado.innerHTML = ligado
-    ? '<b style="color:#15803d">TESTE LIGADO nesta estação.</b> Vale já para a próxima etiqueta.'
-    : 'Desligado: esta estação imprime como sempre.';
+    ? '<b style="color:#15803d">Ligada nesta estação.</b> (A empresa também pode desligar em todas de uma vez.)'
+    : '<b style="color:#b45309">Desligada nesta estação</b>: imprime do jeito antigo.';
 }
-chrome.storage.local.get({ testeFilaLocal: false }, (r) => mostrarTesteFila(r.testeFilaLocal === true));
+chrome.storage.local.get({ filaLocal: true }, (r) => mostrarTesteFila(r.filaLocal !== false));
 elTesteFila.addEventListener('change', () => {
   const ligado = elTesteFila.checked;
-  chrome.storage.local.set({ testeFilaLocal: ligado }, () => mostrarTesteFila(ligado));
+  chrome.storage.local.set({ filaLocal: ligado }, () => mostrarTesteFila(ligado));
   try { EnviagoraDiag.registrar('teste-fila-local', { ligado }); } catch (e) {}
 });
 

@@ -3,7 +3,7 @@
   "_como_mexer": "1) edite o valor; 2) suba configVersion em 1; 3) commit na main. O GitHub Actions valida as faixas e publica no Pages. Valor fora da faixa NAO derruba o arquivo inteiro: aquele campo e recusado e a maquina segue com o padrao embutido, com o motivo aparecendo no item 9 do popup.",
   "_faixas": "As faixas validas estao em src/config-padrao.js (ESQUEMA) e sao testadas em tests/config.test.mjs. Campo que nao existe no ESQUEMA e ignorado.",
 
-  "configVersion": 6,
+  "configVersion": 7,
   "minSchemaVersion": 1634,
 
   "_killSwitch": "FREIO DE EMERGENCIA. Ligue (true) quando um ajuste quebrar a operacao: a extensao para de interceptar e o PDF original imprime como antes dela existir. As maquinas pegam em ate 1 hora, ou na hora se o operador abrir o popup e clicar em 'Buscar configuracao agora'. A tarja ambar no topo do WMS avisa que a pausa e central, para ninguem sair mexendo na maquina.",
@@ -48,8 +48,11 @@
     "_bloquearEcoDePrint": "Ignora um segundo print() que chega em menos de 1,5 s do anterior SEM ajuste proprio. O diagnostico de producao mostrou esse eco chegando 15 ms depois e caindo em cima do preview recem-aberto - e assim que aparece o 'Falha ao imprimir'. Se alguma etiqueta legitima parar de sair, ponha false e suba a configVersion.",
     "bloquearEcoDePrint": true,
 
-    "_filaPorPedido": "Fila por pedido (v16.37.10/11): cada pedido imprime a propria etiqueta mesmo bipando rapido. DESLIGADA (false) depois do Falha ao imprimir de 11/12 na v16.37.10. Para testar numa estacao so, use o botao Testar nova versao da impressao no popup dela. So ponha true aqui depois do teste aprovado nas estacoes, e suba a configVersion.",
+    "_filaPorPedido": "CHAVE ANTIGA, deixe SEMPRE false: e lida pela v16.37.10 (bug do Falha ao imprimir de 11/12) e pelo botao de teste da v16.37.11. A chave que vale e a filaPorPedidoV2, abaixo.",
     "filaPorPedido": false,
+
+    "_filaPorPedidoV2": "CHAVE DE DESLIGAR da fila por pedido a partir da v16.37.12 (testada pelo Rafael em 11/12). true = ligada. Para DESLIGAR em todas as estacoes: false e suba a configVersion (vale em ate 1 hora, ou na hora com Buscar configuracao agora). NAO ligue o filaPorPedido acima: e lido pela v16.37.10, que tem o bug do Falha ao imprimir.",
+    "filaPorPedidoV2": true,
 
     "addHeaderText": true,
     "headerText": "PEDIDO PROCESSADO E EMBALADO POR ENVIAGORA",
