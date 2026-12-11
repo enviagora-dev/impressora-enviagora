@@ -60,6 +60,9 @@
     // o diagnostico de producao que mostrou esse eco chegando 15 ms depois e caindo em
     // cima do preview aberto. Ver "GUARDA DE ECO DE IMPRESSAO" em hook.js.
     bloquearEcoDePrint: true,
+    // v16.37.10: cada pedido imprime a propria etiqueta (ver hook.js). CHAVE DE DESLIGAR:
+    // false no config remoto volta a fila ao comportamento da v16.37.9 em ate 1 hora.
+    filaPorPedido: true,
 
     /* v16.36.5 — dois freios de trabalho REPETIDO, achados no diagnostico de producao.
      * Cada etiqueta do WMS entrava TRES vezes no cropPdf: duas com o PDF original (o
@@ -183,6 +186,7 @@
     afterprintSintetico: { tipo: 'bool', remoto: true },
     bloquearPrintDaTela: { tipo: 'bool', remoto: true },
     bloquearEcoDePrint: { tipo: 'bool', remoto: true },
+    filaPorPedido: { tipo: 'bool', remoto: true },
     pularJaAjustado: { tipo: 'bool', remoto: true },
     deduplicarCrop: { tipo: 'bool', remoto: true },
     conferirA4NoMotor: { tipo: 'bool', remoto: true },
