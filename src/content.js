@@ -258,7 +258,8 @@
             printSettleMs: Number(escolher('printSettleMs', 400)),
             afterprintSintetico: escolher('afterprintSintetico', true) !== false,
             bloquearPrintDaTela: escolher('bloquearPrintDaTela', true) !== false,
-            bloquearEcoDePrint: escolher('bloquearEcoDePrint', true) !== false
+            bloquearEcoDePrint: escolher('bloquearEcoDePrint', true) !== false,
+            filaPorPedido: remoto.filaPorPedido !== false
           }, '*');
         });
       });

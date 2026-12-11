@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const HOOK_PADRAO = path.join(import.meta.dirname, '..', '..', 'src', 'hook.js');
 
-export async function rodar({ hook = HOOK_PADRAO, n = 30, intervalo = 1500, atrasoPrintWms = 300, ajusteMs = [300, 2500], iframeNovo = false, seed = 1 }) {
+export async function rodar({ config = null, hook = HOOK_PADRAO, n = 30, intervalo = 1500, atrasoPrintWms = 300, ajusteMs = [300, 2500], iframeNovo = false, seed = 1 }) {
   let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const listeners = [];
   const g = globalThis;
@@ -36,6 +36,7 @@ export async function rodar({ hook = HOOK_PADRAO, n = 30, intervalo = 1500, atra
     setTimeout(() => win.postMessage({ __enviagora: 'pronto', token: d.token, b64: btoa('%PDF-AJ-' + id) }), ms);
   });
   new Function(...Object.keys(ctx), 'self', fs.readFileSync(hook, 'utf8'))(...Object.values(ctx), win);
+  if (config) { win.postMessage({ __enviagora: 'config', ...config }); await new Promise(r => setTimeout(r, 20)); }
   // WMS: para cada pedido cria o blob, poe no iframe e chama print() depois de um tempo fixo
   let iframe = new Frame();
   for (let i = 1; i <= n; i++) {

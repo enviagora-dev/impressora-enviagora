@@ -115,6 +115,7 @@
   let afterprintSintetico = true;
   let bloquearPrintDaTela = true;
   let bloquearEcoDePrint = true;
+  let filaPorPedido = true;   // v16.37.10 — chave de desligar no config remoto
 
   window.addEventListener('message', (ev) => {
     const d = ev.data;
@@ -125,6 +126,7 @@
       if (typeof d.afterprintSintetico === 'boolean') afterprintSintetico = d.afterprintSintetico;
       if (typeof d.bloquearPrintDaTela === 'boolean') bloquearPrintDaTela = d.bloquearPrintDaTela;
       if (typeof d.bloquearEcoDePrint === 'boolean') bloquearEcoDePrint = d.bloquearEcoDePrint;
+      if (typeof d.filaPorPedido === 'boolean') filaPorPedido = d.filaPorPedido;
       return;
     }
     // Eco vindo de um frame filho: ele acabou de disparar o afterprint sintetico aqui.
@@ -252,7 +254,8 @@
   async function imprimirAgora(iframe, janelaOriginal, srcNoPedido, regNoPedido) {
     let alvo = janelaOriginal;
     try {
-      const reg = regNoPedido;
+      // Chave desligada: volta a ler o iframe na hora de imprimir, como na v16.37.9.
+      const reg = filaPorPedido ? regNoPedido : pendentes.get(String(iframe.src || ''));
       const desdeUltimoPrint = Date.now() - ultimoPrint;
       logar('print-pedido', { temAjuste: Boolean(reg), desdeUltimoPrint });
 
@@ -275,7 +278,8 @@
           // do assentamento. Se o WMS trocar o src no meio (proximo pedido chegando),
           // recoloca a nossa e espera de novo — ate 3 vezes.
           let quadroProprio = null;
-          for (let tentativa = 1; tentativa <= 2; tentativa++) {
+          const maxTentativas = filaPorPedido ? 2 : 1;
+          for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
             const tLoad = Date.now();
             const comoTerminou = await new Promise((resolve) => {
               let feito = false;
@@ -290,7 +294,7 @@
             await dormir(assentamentoMs);
             if (!iframe.isConnected || String(iframe.src || '') === nova) break;
             logar('print-src-trocado', { tentativa });
-            if (tentativa === 2) {
+            if (filaPorPedido && tentativa === 2) {
               // O WMS continua trocando o iframe dele (pedidos chegando em sequencia):
               // imprime a etiqueta DESTE pedido num iframe so nosso, que ninguem mexe.
               quadroProprio = await abrirQuadroProprio(nova, iframe);
@@ -308,7 +312,10 @@
             logar('print-iframe-sumiu', {});
             return;
           }
-          if (!quadroProprio && String(iframe.src || '') !== nova) {
+          if (!quadroProprio && !filaPorPedido && String(iframe.src || '') !== nova) {
+            console.warn('[Enviagora] o site trocou o PDF do iframe no meio do caminho — ' +
+                         'imprimindo o que está lá agora (filaPorPedido desligado).');
+          } else if (!quadroProprio && String(iframe.src || '') !== nova) {
             // Nunca imprime a etiqueta de outro pedido no lugar desta.
             console.warn('[Enviagora] o PDF do iframe foi trocado e nao deu para usar um proprio — ' +
                          'nao imprimo a etiqueta errada.');

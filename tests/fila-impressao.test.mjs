@@ -11,3 +11,10 @@ for (const intervalo of [2000, 1000]) {
     assert.equal(r.impressos, 15);
   });
 }
+
+test('chave filaPorPedido=false volta exatamente ao comportamento da v16.37.9', async () => {
+  const opts = { n: 15, intervalo: 1000, ajusteMs: [300, 2500], seed: 1000 };
+  const desligada = await rodar({ ...opts, config: { filaPorPedido: false } });
+  // A v16.37.9 perdia etiqueta nesse ritmo; com a chave desligada tem que perder igual.
+  assert.ok(desligada.faltou.length > 0, 'chave desligada deveria reproduzir o comportamento antigo');
+});
